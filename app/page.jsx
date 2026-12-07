@@ -1,253 +1,152 @@
 import Link from 'next/link';
-import './css/personal.css';
-import { PERSON } from '../components/site';
+import FilmLibrary from '../components/FilmLibrary';
+import './v2/v2.css';
+import { PERSON, TIMELINE } from '../components/site';
 
 export const metadata = {
-  title: 'Gaurav Suryavanshi — Curious mind. Creative builder.',
-  description: 'A personal corner of the internet for Gaurav Suryavanshi. A curious software creator, film enthusiast, and lifelong learner based in Pune, India.',
+  title: 'Gaurav Suryavanshi — My story, software & curiosity',
+  description: 'A personal tour through what I build, how I think, what I am learning, and the things I enjoy outside the laptop.',
   alternates: { canonical: '/' },
-  openGraph: {
-    title: 'Gaurav Suryavanshi — A little curious. Always creating.',
-    description: 'Software, cinema, curiosity, and the little things that make me who I am.',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Gaurav Suryavanshi — A little curious. Always creating.',
-    description: 'Software, cinema, curiosity, and the little things that make me who I am.',
-  },
+  openGraph: { title: 'Gaurav, beyond the job title', description: 'Software, experiments, stories, and a little curiosity. Come on in.', url: '/' },
 };
 
-const interests = [
-  {
-    number: '01',
-    symbol: '✳',
-    label: 'THE DEFAULT SETTING',
-    title: 'Always curious.',
-    description: 'I ask too many questions, look things up for no particular reason, and enjoy going down rabbit holes just to see where they lead.',
-    extra: 'The best ideas usually start with “what if?”',
-  },
-  {
-    number: '02',
-    symbol: '◉',
-    label: 'AFTER THE LAPTOP CLOSES',
-    title: 'A good film, always.',
-    description: 'I love watching movies. A great story can stay in my head for days, and sometimes sends me searching for a new idea of my own.',
-    extra: 'Stories have a way of changing perspectives.',
-  },
-  {
-    number: '03',
-    symbol: '↗',
-    label: 'MY FAVOURITE EXPERIMENT',
-    title: 'Making things.',
-    description: 'I genuinely like creating software: little tools, bigger systems, odd experiments, and the occasional idea that starts with absolutely no plan.',
-    extra: 'Some things work. All of them teach me something.',
-  },
+const aiProjects = [
+  { n:'01', kind:'Built · interactive learning', title:'An AI agent, one step at a time', teaser:'I wanted to see how an agent decides what happens next — including when it should ask a person.', why:'An agent is more than a chat box. The interesting part is deciding what it should do after every step.', how:'A visual LangGraph-style game lets you connect decisions, test different inputs, and see where the workflow goes.', hard:'Making the choices easy to follow without pretending the game calls a live model.', learned:'Good agent workflows need clear paths, safe stopping points, and room for human approval.', next:'Try more real tool integrations, with proper permissions and checks.', href:'/lab', stack:['Agent workflows','Graph logic','React'] },
+  { n:'02', kind:'Built · interactive learning', title:'When an AI answer looks right', teaser:'I made a small evaluation playground to explore why a convincing answer is not always a correct one.', why:'A neatly written AI answer can still miss an important fact. I wanted an easier way to explain that.', how:'The LLM test gate runs structure, fact, and meaning checks over prepared examples. It is a browser exercise, not a live model evaluator.', hard:'Showing the difference between format checks and facts that need real evidence.', learned:'A good output format is helpful, but checking the source matters more.', next:'Explore versioned evaluation sets and real model outputs.', href:'/lab', stack:['LLM evaluation','Guardrails','JavaScript'] },
+  { n:'03', kind:'Built · site assistant', title:'Ask my website a question', teaser:'Instead of making someone hunt for a detail, I built a way to ask about my work in normal words.', why:'Not everyone wants to read through an entire portfolio just to find one answer.', how:'The assistant searches my existing pages, picks relevant passages, and shows where the answer came from. Optional Gemini phrasing depends on server configuration.', hard:'Keeping the answers grounded in what I have actually written.', learned:'Retrieval and honest sources matter more than sounding impressive.', next:'Keep improving the way related questions are understood.', href:'/ask', stack:['RAG','BM25 retrieval','Next.js'] },
 ];
 
-const projects = [
-  {
-    number: '01 / A DATABASE, FROM ZERO',
-    title: 'QueryLite',
-    description: 'I wanted to understand what happens between writing a SQL query and getting an answer. So I built a tiny database engine.',
-    href: '/projects/querylite',
-    icon: 'select * from ideas;',
-    tag: 'A PERSONAL EXPERIMENT',
-    type: 'database',
-  },
-  {
-    number: '02 / A DISTRIBUTED EXPERIMENT',
-    title: 'Raft, made visual',
-    description: 'A hands-on way to explore how machines agree, disagree, fail, and still find their way back.',
-    href: '/projects/raft-consensus',
-    icon: '● — ● — ●',
-    tag: 'LEARNING BY BUILDING',
-    type: 'raft',
-  },
-  {
-    number: '03 / A REAL-TIME IDEA',
-    title: 'A shared canvas',
-    description: 'Two people, one space, and edits that stay in sync. A small window into collaborative systems.',
-    href: '/projects/crdt-editor',
-    icon: 'A + B → ∞',
-    tag: 'AN INTERACTIVE BUILD',
-    type: 'crdt',
-  },
+const engProjects = [
+  { n:'01', kind:'Built · live demo', title:'I built a little database', teaser:'QueryLite started with one question: what actually happens when I run SQL?', why:'I use databases all the time, but I wanted to understand the machinery behind a query.', how:'It reads SQL, makes a plan, chooses an index or scan, and shows the answer. You can try the browser console yourself.', hard:'Getting different query plans to return the same correct result.', learned:'Fast software is often about choosing the right work, not just doing work faster.', next:'Make the query planner easier to explore for beginners.', href:'/projects/querylite', stack:['JavaScript','SQL parser','B+ tree'] },
+  { n:'02', kind:'Built · live demo', title:'What if one computer goes quiet?', teaser:'A visual Raft experiment about how a group of machines agrees, even when some fail.', why:'Distributed systems sounded mysterious until I tried to make the rules visible.', how:'The simulator lets servers elect a leader, exchange messages, crash, and recover.', hard:'Keeping the safety rules right through failures and network splits.', learned:'Small failure cases teach a lot about big systems.', next:'Add clearer explanations of each decision as it happens.', href:'/projects/raft-consensus', stack:['JavaScript','Raft','Simulation'] },
+  { n:'03', kind:'Built · live demo', title:'Two people, one document', teaser:'A small shared editor where changes can meet again after going offline.', why:'I was curious how collaborative editing works when two people type at once.', how:'A CRDT joins changes in a stable order. You can try syncing two browser tabs.', hard:'Handling edits that arrive late, twice, or out of order.', learned:'A good merge rule makes collaboration feel simple.', next:'Make the editing timeline easier to see.', href:'/projects/crdt-editor', stack:['CRDT','React','BroadcastChannel'] },
+  { n:'04', kind:'Built · product project', title:'A farm stay, closer to home', teaser:'Connect to Nature explores a simpler way for local farm hosts and travellers to find each other.', why:'A local experience deserves a simple way to be discovered.', how:'The project has farmer and traveller views, with Marathi-friendly screens and a shared database.', hard:'Making two very different kinds of users feel at home in one product.', learned:'The best interface is often the one that needs less explaining.', next:'Learn from real host and traveller feedback before expanding.', href:'/projects/connect-to-nature', stack:['Next.js','Supabase','Marathi UI'] },
+  { n:'05', kind:'Built · automation project', title:'Helping a health report make sense', teaser:'Rakta-Setu explores blood-report delivery and plain-language explanations in Marathi.', why:'A report is only useful when someone can receive it and understand what it says.', how:'The project links report handling, WhatsApp delivery, and a voice-friendly explanation page.', hard:'Keeping sensitive health information clear and avoiding unsafe guesses.', learned:'With health information, being careful matters more than adding clever features.', next:'Improve review and real-world reliability before broader use.', href:'/projects/rakta-setu', stack:['Node.js','WhatsApp API','Marathi'] },
+];
+
+const indianFilms = [
+  { title:'Sholay', year:'1975', maker:'Ramesh Sippy', thought:'The characters and conversations became part of Indian film history.' },
+  { title:'Dilwale Dulhania Le Jayenge', year:'1995', maker:'Aditya Chopra', thought:'A love story people have carried with them for decades.' },
+  { title:'Dangal', year:'2016', maker:'Nitesh Tiwari', thought:'A story about family, effort, expectations, and fighting for a chance.' },
+  { title:'Baahubali 2: The Conclusion', year:'2017', maker:'S. S. Rajamouli', thought:'An example of how huge a story can feel when visuals and emotion meet.' },
+  { title:'3 Idiots', year:'2009', maker:'Rajkumar Hirani', thought:'One I personally love. Funny, emotional, and full of questions about how we learn.' },
+];
+const worldFilms = [
+  { title:'The Shawshank Redemption', year:'1994', maker:'Frank Darabont', thought:'Hope and friendship inside a story that stays with audiences.' },
+  { title:'The Godfather', year:'1972', maker:'Francis Ford Coppola', thought:'Family, power, and choices that never feel simple.' },
+  { title:'The Dark Knight', year:'2008', maker:'Christopher Nolan', thought:'A crime story, a superhero story, and a complicated moral puzzle.' },
+  { title:"Schindler’s List", year:'1993', maker:'Steven Spielberg', thought:'A difficult but important story about history and humanity.' },
+  { title:'The Lord of the Rings: The Return of the King', year:'2003', maker:'Peter Jackson', thought:'An epic finale that shows the power of a world built with care.' },
+];
+
+const questions = [
+  ['Are you only interested in AI?','Not at all. I like backend engineering, databases, automation, useful interfaces, and the quiet work of making things reliable. AI is one more interesting part of that.'],
+  ['What do you do at work?','I work on software quality and automation, especially API flows. That has taught me how many small parts need to work together for a system to feel trustworthy.'],
+  ['Why do you keep building small experiments?','Because reading helps me understand an idea, but building it shows me what I still do not understand. Small projects make the questions real.'],
+  ['Are all these projects production products?','No. Some are live browser experiments, some are product builds, and some work is still being explored. I label them so you can tell the difference.'],
+  ['What are you looking for next?','I want to keep getting better at shipping useful software, especially tools that connect AI with real tasks and real people.'],
 ];
 
 export default function Home() {
-  return (
-    <main id="main" className="mp-home">
-      <div className="mp-page">
-        <header className="mp-header">
-          <Link className="mp-logo" href="/" aria-label="Gaurav Suryavanshi — homepage">
-            <span className="mp-logo-circle">g.</span>
-            <span>gaurav<span className="mp-logo-period">.</span></span>
-          </Link>
-          <nav className="mp-navigation" aria-label="Homepage navigation">
-            <a href="#about">About me</a>
-            <a href="#interests">Little things</a>
-            <a href="#making">Things I make</a>
-            <Link href="/lab">Playground</Link>
-          </nav>
-          <a className="mp-header-contact" href={'mailto:' + PERSON.email}>Say hello <span aria-hidden="true">↗</span></a>
-        </header>
+  return <main id="main" className="story-v2">
+    <div className="story-shell">
+      <header className="story-nav">
+        <Link className="story-mark" href="/" aria-label="Gaurav homepage">g<span>.</span></Link>
+        <nav aria-label="Story chapters"><a href="#films">Films</a><a href="#my-story">My story</a><a href="#things-i-build">Projects</a><a href="#curiosity">Curiosity</a><a href="#say-hello">Hello</a></nav>
+        <Link className="story-original" href="/writing">My writing ↗</Link>
+      </header>
 
-        <section className="mp-hero" aria-labelledby="mp-title">
-          <div className="mp-hero-copy">
-            <div className="mp-kicker"><span className="mp-kicker-dot" /> A PERSONAL CORNER OF THE INTERNET <span className="mp-kicker-dash">—</span> PUNE, INDIA</div>
-            <h1 id="mp-title">
-              A little <em>curious.</em>
-              <span>Always creating<span className="mp-title-dot">.</span></span>
-            </h1>
-            <p className="mp-hero-intro">
-              Hey, I’m <strong>Gaurav.</strong> I write software, watch a lot of movies, think about how things work, and occasionally turn a random thought into something real.
-            </p>
-            <div className="mp-hero-actions">
-              <a className="mp-action-primary" href="#about">Get to know me <span aria-hidden="true">↗</span></a>
-              <a className="mp-action-text" href="#making">See what I’m making <span aria-hidden="true">↗</span></a>
-            </div>
-            <div className="mp-side-note"><span aria-hidden="true">↳</span> Not a résumé. Just a little more of me.</div>
-          </div>
-
-          <div className="mp-hero-art" aria-label="Portrait and personal stickers">
-            <div className="mp-sketch-circle" aria-hidden="true" />
-            <div className="mp-photo-outer">
-              <div className="mp-photo-inner">
-                <span className="mp-photo-initials" aria-hidden="true">GS</span>
-                <img
-                  src="https://avatars.githubusercontent.com/u/304623412?v=4"
-                  alt="Gaurav Suryavanshi's GitHub profile image"
-                  width="540"
-                  height="540"
-                  loading="eager"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-            </div>
-            <div className="mp-sticker mp-sticker-top" aria-hidden="true">GOOD IDEAS<br />START SMALL ✳</div>
-            <div className="mp-sticker mp-sticker-round" aria-hidden="true"><span>STILL<br />FIGURING<br />IT OUT</span><b>↗</b></div>
-            <div className="mp-hand-note" aria-hidden="true">hi, that’s me! <span>⤴</span></div>
-            <div className="mp-hero-art-caption">SOMEWHERE BETWEEN THE NEXT IDEA AND THE NEXT FILM.</div>
-          </div>
-        </section>
-
-        <div className="mp-ticker" aria-label="Things that describe me">
-          <span>CURIOUS MIND</span><i aria-hidden="true">✳</i>
-          <span>MOVIE PERSON</span><i aria-hidden="true">✳</i>
-          <span>SOFTWARE MAKER</span><i aria-hidden="true">✳</i>
-          <span>LIFELONG LEARNER</span><i aria-hidden="true">✳</i>
-          <span>VERY MUCH HUMAN</span>
+      <section className="story-hero" aria-labelledby="story-title">
+        <div className="story-hero-top"><span>ANOTHER SIDE OF MY STORY</span><span>01 — WELCOME</span></div>
+        <h1 id="story-title">I like figuring<br/>things <em>out.</em><br/><span>And sometimes,</span><br/>building them<span className="story-dot">.</span></h1>
+        <div className="story-hero-bottom">
+          <div className="story-portrait"><img src="https://avatars.githubusercontent.com/u/304623412?v=4" alt="Gaurav's GitHub profile picture" width="190" height="190"/><span>that's me ↗</span></div>
+          <div className="story-intro"><p>Hey, I'm Gaurav.</p><p>I write software, explore AI, watch movies, and think about ideas that probably don't need this much thinking.</p><p>Sometimes I build a small tool. Sometimes something bigger. And sometimes I spend hours finding out why one tiny thing won't work.</p><p>That's part of the fun, I guess.</p><a className="story-button" href="#my-story">Come, I'll show you around <span>↘</span></a></div>
         </div>
+      </section>
 
-        <section id="about" className="mp-about mp-section" aria-labelledby="mp-about-title">
-          <div className="mp-section-heading">
-            <span className="mp-index">01 / A LITTLE ABOUT ME</span>
-            <span className="mp-small-arrow" aria-hidden="true">↘</span>
+      <section className="story-section story-films story-films-compact story-films-minimal" id="films" aria-labelledby="films-title">
+        <div className="story-eyebrow"><span>FILMS / THE HUMAN PART</span><span>JUST A LITTLE DETOUR</span></div>
+        <div className="story-films-opening">
+          <h2 id="films-title">Good films.<br/><em>Quiet evenings.</em></h2>
+          <div className="story-prose">
+            <p>I love watching films alone. Especially a clever crime thriller that makes me question everything.</p>
+            <p><strong>3 Idiots</strong> and <strong>Game of Thrones</strong> are favorites. And sometimes I wonder how I could tell my own stories with AI, in a way that actually feels real.</p>
           </div>
-          <div className="mp-about-layout">
-            <h2 id="mp-about-title">I like understanding things.<br /><em>Then making my own.</em></h2>
-            <div className="mp-about-copy">
-              <p>I’m a software engineer, but that’s just one part of the story. Before any job title, I’m someone who gets excited by a new question, an interesting film, or an idea scribbled down at the wrong time.</p>
-              <p>My favourite way to learn is to build. I enjoy untangling complicated problems, experimenting with different approaches, and making things that feel surprisingly simple in the end.</p>
-              <p>I've also spent time teaching engineering mathematics. Explaining a tricky idea until it finally clicks for someone else is a kind of magic I never get tired of.</p>
-              <Link className="mp-inline-link" href="/about">The slightly more professional version <span aria-hidden="true">↗</span></Link>
-            </div>
-          </div>
-          <div className="mp-scribble" aria-hidden="true">stay curious, always. <span>✳</span></div>
-        </section>
+        </div>
+        <div className="story-film-favorites">
+          <span className="story-film-mini-label">TWO THAT STAYED WITH ME</span>
+          <div><span>01</span><strong>3 Idiots</strong><small>Film</small></div>
+          <div><span>02</span><strong>Game of Thrones</strong><small>Series</small></div>
+        </div>
+        <FilmLibrary indianFilms={indianFilms} worldFilms={worldFilms} />
+      </section>
 
-        <section id="interests" className="mp-interests mp-section" aria-labelledby="mp-interests-title">
-          <div className="mp-section-heading">
-            <span className="mp-index">02 / THE LITTLE THINGS</span>
-            <span className="mp-small-arrow" aria-hidden="true">↘</span>
-          </div>
-          <div className="mp-heading-flex">
-            <h2 id="mp-interests-title">A few things that<br /><em>make me, me.</em></h2>
-            <p>Because there’s a lot more to a person than the things they put on LinkedIn.</p>
-          </div>
-          <div className="mp-interest-grid">
-            {interests.map((item) => (
-              <article className="mp-interest" key={item.number}>
-                <div className="mp-interest-top"><span>{item.number} / 03</span><span className="mp-interest-symbol" aria-hidden="true">{item.symbol}</span></div>
-                <div className="mp-interest-content">
-                  <p className="mp-micro-label">{item.label}</p>
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                </div>
-                <p className="mp-interest-foot">{item.extra}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+      <div className="story-marquee" aria-label="A few things about me"><span>STILL LEARNING</span><b>✳</b><span>MAKING THINGS</span><b>✳</b><span>GOOD STORIES</span><b>✳</b><span>BETTER QUESTIONS</span></div>
 
-        <section className="mp-moments" aria-label="Little moments of an ordinary day">
-          <div className="mp-moments-title"><span className="mp-index">A FEW FAMILIAR SCENES</span><span>✳</span></div>
-          <div className="mp-moments-grid">
-            <div><span>01</span><p>One more question<br />before I sleep.</p></div>
-            <div><span>02</span><p>A film I’ll keep<br />thinking about.</p></div>
-            <div><span>03</span><p>Too many tabs,<br />one new idea.</p></div>
-            <div><span>04</span><p>“What if I just<br />build it?”</p></div>
-          </div>
-        </section>
+      <section className="story-section story-about" id="my-story" aria-labelledby="story-about-title">
+        <div className="story-eyebrow"><span>02 / MY STORY</span><span>LET'S START HERE</span></div>
+        <div className="story-split"><h2 id="story-about-title">I'm more than<br/>what I do <em>for work.</em></h2><div className="story-prose"><p>Hi again. I'm Gaurav Suryavanshi.</p><p>I work in software and automation. But if you ask me what I enjoy most, I would probably say: trying to understand how things actually work.</p><p>I like taking a big, confusing problem and making it smaller. Then smaller again. Until I can explain it in words that make sense.</p><p>I've also taught engineering mathematics. Explaining something until it finally clicks for another person is a feeling I really like.</p><p>I still think of myself as a student. A job doesn't change that.</p><p className="story-handnote">I ask a lot of questions. You have been warned. ↗</p></div></div>
+      </section>
 
-        <section id="making" className="mp-making mp-section" aria-labelledby="mp-making-title">
-          <div className="mp-section-heading">
-            <span className="mp-index">03 / SOME THINGS I'VE MADE</span>
-            <span className="mp-small-arrow" aria-hidden="true">↘</span>
-          </div>
-          <div className="mp-heading-flex">
-            <h2 id="mp-making-title">Ideas I followed<br /><em>all the way through.</em></h2>
-            <p>No endless technology lists. Just a few things I was curious enough to make real.</p>
-          </div>
-          <div className="mp-work-grid">
-            {projects.map((project) => (
-              <Link href={project.href} key={project.href} className={'mp-work mp-work-' + project.type}>
-                <div className="mp-work-top"><span>{project.number}</span><span aria-hidden="true">↗</span></div>
-                <div className="mp-work-art" aria-hidden="true"><span>{project.icon}</span></div>
-                <div className="mp-work-bottom">
-                  <p className="mp-micro-label">{project.tag}</p>
-                  <h3>{project.title}</h3>
-                  <p>{project.description}</p>
-                  <span className="mp-work-link">Explore this project ↗</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-          <div className="mp-more-projects"><Link href="/projects">See everything I’ve built <span aria-hidden="true">↗</span></Link><Link href="/lab">Or try something in the playground <span aria-hidden="true">↗</span></Link></div>
-        </section>
+      <section className="story-section" id="journey" aria-labelledby="journey-title">
+        <div className="story-eyebrow"><span>03 / THE JOURNEY</span><span>NO SHORTCUTS</span></div>
+        <h2 id="journey-title">I didn't learn it<br/><em>all in one day.</em></h2>
+        <p className="story-lede">A few real stops along the way. Each one taught me something I couldn't get from a tutorial alone.</p>
+        <div className="story-timeline">{TIMELINE.map((step,i)=><article key={step.when+step.title} className="story-time-row"><span className="story-time-date">{step.when}</span><div><span className="story-time-n">{String(i+1).padStart(2,'0')}</span><h3>{step.title}</h3><p className="story-time-place">{step.where}</p><p>{i===0?'I work with API flows where a small mistake can affect the whole journey. Making checks clear and repeatable has taught me to think carefully about how systems fit together.':i===1?'I worked on turning real API traffic from logs into something a developer could use again. It showed me how much time a well-placed tool can save.':i===2?'I got to build backend features, live messaging, and chatbot integration. It was a chance to see a product beyond a single API call.':'Computer science gave me the basics. The more interesting part was discovering how many questions those basics open up.'}</p></div></article>)}</div>
+      </section>
 
-        <section className="mp-note mp-section" aria-labelledby="mp-note-title">
-          <span className="mp-index">04 / A NOTE TO SELF</span>
-          <div className="mp-note-content"><span className="mp-note-mark" aria-hidden="true">“</span><h2 id="mp-note-title">Keep asking better questions.<br /><em>Keep making little things.</em><br />Keep enjoying the story.</h2><span className="mp-note-sign">— Gaurav, probably with 20 tabs open.</span></div>
-        </section>
+      <section className="story-section story-projects" id="things-i-build" aria-labelledby="projects-title">
+        <div className="story-eyebrow"><span>04 / THINGS I BUILD</span><span>LEARN BY MAKING</span></div>
+        <h2 id="projects-title">Okay, enough about me.<br/><em>Here's the work.</em></h2>
+        <p className="story-lede">These aren't just names and technology badges. Every one started with a question. Open a project to see the full build, or read the little story right here.</p>
+        <div className="story-group"><div className="story-group-head"><span>01 / AI & LLM ENGINEERING</span><p>I'm exploring what software can do when it can follow a task, search for context, and check its own work.</p></div>
+          {aiProjects.map(p=><ProjectStory key={p.n} project={p}/>)}
+        </div>
+        <div className="story-group"><div className="story-group-head"><span>02 / ENGINEERING & AUTOMATION</span><p>Some of my favourite projects are about things that should simply work — even when everything gets complicated underneath.</p></div>
+          {engProjects.map(p=><ProjectStory key={p.n} project={p}/>)}
+        </div>
+        <Link className="story-text-link" href="/projects">See the full project archive ↗</Link>
+      </section>
 
-        <section className="mp-contact mp-section" aria-labelledby="mp-contact-title">
-          <div className="mp-section-heading"><span className="mp-index">05 / KEEP IN TOUCH</span><span className="mp-small-arrow" aria-hidden="true">↘</span></div>
-          <div className="mp-contact-inner">
-            <div><p>HAVE AN IDEA, A QUESTION OR A FILM RECOMMENDATION?</p><h2 id="mp-contact-title">Come say <em>hello.</em></h2></div>
-            <a className="mp-contact-button" href={'mailto:' + PERSON.email} aria-label="Email Gaurav">↗</a>
-          </div>
-          <div className="mp-contact-links">
-            <a href={'mailto:' + PERSON.email}>Email ↗</a>
-            <a href={PERSON.github} target="_blank" rel="noreferrer noopener">GitHub ↗</a>
-            <Link href="/writing">Writing ↗</Link>
-            <Link href="/ask">Ask me something ↗</Link>
-            <a href={PERSON.resume} download>Résumé, if you need it ↗</a>
-          </div>
-        </section>
+      <section className="story-section story-skills" id="what-i-know" aria-labelledby="skills-title">
+        <div className="story-eyebrow"><span>05 / WHAT I CAN DO</span><span>AND WHAT I'M LEARNING</span></div>
+        <h2 id="skills-title">Some things I know.<br/><em>A lot more I'm learning.</em></h2>
+        <div className="story-skills-grid">
+          <article><span>01</span><h3>Backend and APIs</h3><p>I use Java and JavaScript tools to work with services, requests, data, and the less-visible side of applications.</p><small>Java · Spring Boot · Node.js · REST</small></article>
+          <article><span>02</span><h3>Automation</h3><p>I've learned that software should not just work once. It should keep working when people change things around it.</p><small>TestNG · Rest-Assured · CI/CD</small></article>
+          <article><span>03</span><h3>Products and interfaces</h3><p>I like making practical tools that someone can understand without sitting through a long explanation.</p><small>React · Next.js · Supabase</small></article>
+          <article><span>04</span><h3>AI workflows</h3><p>I'm building and studying retrieval, agent flows, and output checks — with a lot of attention to where they can go wrong.</p><small>RAG · Tool flows · Evaluation</small></article>
+        </div>
+      </section>
 
-        <section aria-labelledby="mp-v2-title" style={{padding:'clamp(64px,8vw,110px) clamp(24px,5.8vw,88px)',maxWidth:1360,margin:'0 auto',borderTop:'1px solid #e7e6e1'}}>
-          <div style={{background:'#f2efe7',color:'#282621',padding:'clamp(30px,5.3vw,70px)',display:'grid',gap:22}}>
-            <span style={{fontSize:11,letterSpacing:'.16em',fontWeight:700,color:'#82786b'}}>A DIFFERENT WAY TO SAY HELLO / VERSION TWO</span>
-            <h2 id="mp-v2-title" style={{fontSize:'clamp(38px,5.5vw,72px)',fontWeight:560,letterSpacing:'-.065em',lineHeight:1.08,maxWidth:770}}>There's another side<br/>to my <em>story.</em></h2>
-            <p style={{maxWidth:590,fontSize:17,lineHeight:1.7,color:'#676158'}}>Want to know how I think, what I build, and what happens between the two? I made a little more room for the story.</p>
-            <div><Link href="/v2" style={{display:'inline-flex',gap:30,alignItems:'center',padding:'16px 22px',background:'#282621',color:'#fff',fontSize:14,fontWeight:650}}>Explore Portfolio V2 <span aria-hidden="true">↗</span></Link></div>
-          </div>
-        </section>
+      <section className="story-section story-curiosity" id="curiosity" aria-labelledby="curiosity-title">
+        <div className="story-eyebrow"><span>06 / THE BIG QUESTION</span><span>STILL EXPLORING</span></div>
+        <h2 id="curiosity-title">What if software could<br/>do a <em>little more?</em></h2>
+        <div className="story-split story-curiosity-content"><div className="story-quote">“What should we automate — and what should a person still decide?”</div><div className="story-prose"><p>Most software waits for us to click the next button.</p><p>AI agents make me wonder what happens when software can understand a task, choose a tool, and help finish a few steps on its own.</p><p>But I think the more important questions are about mistakes. What happens when the tool fails? When the information is wrong? When a person should approve something first?</p><p>I want to learn to build systems that are useful <em>and</em> sensible. Not just impressive for thirty seconds.</p><Link className="story-text-link" href="/lab">Try a few of my experiments ↗</Link></div></div>
+      </section>
 
-        <footer className="mp-footer"><span>© {new Date().getFullYear()} Gaurav Suryavanshi</span><span>Made with curiosity in Pune, India. <span aria-hidden="true">✳</span></span><a href="#main">Back to top ↑</a></footer>
-      </div>
-    </main>
-  );
+      <section className="story-section story-life" id="outside-work" aria-labelledby="life-title">
+        <div className="story-eyebrow"><span>07 / OFF THE CLOCK</span><span>THE HUMAN PART</span></div>
+        <h2 id="life-title">Anyway, life isn't<br/>only about <em>code.</em></h2>
+        <div className="story-life-grid"><article><span>01 / THE MOVIE PERSON</span><h3>A good story stays with me.</h3><p>I love films, especially the kind that leave you thinking long after the credits. Sometimes a good story gives me more ideas than another hour online.</p></article><article><span>02 / THE CURIOUS PERSON</span><h3>One more question.</h3><p>I can get very interested in something small. How it works. Why people use it. Whether it could be easier. That curiosity is part of who I am.</p></article><article><span>03 / THE REAL-LIFE PERSON</span><h3>There's a world beyond the screen.</h3><p>Family, conversations, little moments, and time away from work matter too. I'm learning to make space for all of it.</p></article></div>
+      </section>
+
+      <section className="story-section story-faq" aria-labelledby="faq-title">
+        <div className="story-eyebrow"><span>08 / YOU MIGHT BE WONDERING</span><span>A FEW ANSWERS</span></div>
+        <h2 id="faq-title">A few things<br/><em>you could ask me.</em></h2>
+        <div className="story-questions">{questions.map(([q,a],i)=><details key={q}><summary><span>{String(i+1).padStart(2,'0')}</span>{q}<b aria-hidden="true">+</b></summary><p>{a}</p></details>)}</div>
+      </section>
+
+      <section className="story-end" id="say-hello" aria-labelledby="end-title"><span className="story-end-label">09 / THE END? MAYBE NOT.</span><h2 id="end-title">Well, that's a little<br/><em>about me.</em></h2><p>If you've made it this far, thank you. If you're building something interesting, have an idea, or just want to talk about technology, feel free to say hello.</p><p>And if you have a good movie recommendation, that works too.</p><a href={'mailto:'+PERSON.email} className="story-end-button">Say hello <span>↗</span></a><div className="story-end-links"><a href={PERSON.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a><Link href="/writing">My writing ↗</Link><Link href="/projects">All projects ↗</Link></div></section>
+      <footer className="story-footer"><span>© {new Date().getFullYear()} Gaurav Suryavanshi. Still figuring things out.</span><a href="#main">Back to top ↑</a></footer>
+    </div>
+  </main>;
+}
+
+function ProjectStory({project:p}) {
+  return <article className="story-project">
+    <div className="story-project-index">{p.n}<span>↗</span></div>
+    <div className="story-project-main"><span className="story-status">{p.kind}</span><h3>{p.title}</h3><p className="story-project-teaser">{p.teaser}</p><details className="story-project-details"><summary>Read the story behind this project <span aria-hidden="true">+</span></summary><div className="story-detail-grid"><div><b>Why I made it</b><p>{p.why}</p></div><div><b>How it works</b><p>{p.how}</p></div><div><b>The tricky part</b><p>{p.hard}</p></div><div><b>What I learned</b><p>{p.learned}</p></div><div><b>What I'd improve</b><p>{p.next}</p></div><div><b>The technical side</b><p>{p.stack.join(' · ')}</p></div></div></details><Link href={p.href} className="story-project-link">Explore the working project ↗</Link></div>
+  </article>;
 }

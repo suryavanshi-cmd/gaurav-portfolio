@@ -200,3 +200,46 @@ body:has(.story-v2)>.nav,body:has(.story-v2) .nav,body:has(.story-v2)>.footer,bo
  .story-films-compact .story-film-collections{grid-template-columns:1fr;gap:35px}
  .story-films-compact .story-film-list-head{padding-bottom:12px}
 }
+
+/* V3 minimalist cinema — now shown on the canonical homepage. */
+.story-films-minimal.story-section{padding-top:clamp(46px,5.6vw,78px);padding-bottom:clamp(48px,6vw,88px);background:var(--paper)}
+.story-films-minimal .story-eyebrow{margin-bottom:clamp(23px,3.5vw,48px)}
+.story-films-minimal .story-films-opening{grid-template-columns:1fr 1fr;gap:clamp(26px,5vw,90px);align-items:center}
+.story-films-minimal .story-films-opening h2{font-size:clamp(37px,4.45vw,70px);font-weight:550;letter-spacing:-.06em;line-height:1.1}
+.story-films-minimal .story-prose{max-width:500px}
+.story-films-minimal .story-prose p{font-size:clamp(15px,1.33vw,18px);line-height:1.75;margin-bottom:13px}
+.story-films-minimal .story-film-favorites{margin:clamp(24px,3vw,42px) 0 17px;gap:0 clamp(12px,2vw,38px)}
+.story-films-minimal .story-film-mini-label{padding:12px 0 1px;font-size:10px;color:#888278;letter-spacing:.12em}
+.story-films-minimal .story-film-favorites>div{padding:13px 0 17px}
+.story-films-minimal .story-film-favorites strong{font-size:clamp(20px,2.2vw,30px);letter-spacing:-.045em}
+.story-films-minimal .story-film-favorites>div>span{color:#a1988e}
+.story-films-minimal .story-film-favorites small{font-size:12px}
+.story-film-library{max-width:100%;border-bottom:1px solid #d2ccbf}
+.story-film-library-toggle{display:flex;align-items:center;width:100%;gap:15px;padding:18px 0 21px;background:transparent;color:var(--ink);border:0;text-align:left;font:inherit;cursor:pointer}
+.story-film-library-toggle>span:first-child{font-size:clamp(15px,1.3vw,18px);font-weight:570;letter-spacing:-.025em;flex:1}
+.story-film-library-toggle small{color:var(--muted);font-size:12px;font-weight:400;white-space:nowrap}
+.story-film-library-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.story-film-library-icon{display:grid;place-items:center;height:29px;width:29px;border:1px solid #c9bfb1;border-radius:50%;font-size:21px;font-weight:300;transition:transform .36s cubic-bezier(.2,.8,.2,1)}
+.story-film-library.is-open .story-film-library-icon{transform:rotate(45deg)}
+.story-film-library-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .55s cubic-bezier(.22,1,.36,1),opacity .26s ease}
+.story-film-library.is-open .story-film-library-panel{grid-template-rows:1fr;opacity:1}
+.story-film-library-content{min-height:0;overflow:hidden}
+.story-film-library .story-film-collections{padding:20px 0 10px;gap:clamp(25px,5vw,80px)}
+.story-film-library .story-film-list-head{padding-bottom:13px;min-height:0}
+.story-film-library .story-film-list-head h3{font-size:clamp(22px,2.5vw,32px);margin:9px 0 0!important}
+.story-film-library .story-film-afterthought{margin:15px 0 20px!important;font-size:12px}
+@media(max-width:760px){
+ .story-films-minimal .story-films-opening{grid-template-columns:1fr;gap:18px}
+ .story-films-minimal .story-film-favorites{margin:21px 0 12px;grid-template-columns:1fr 1fr}
+ .story-films-minimal .story-film-favorites>div{border:0!important}
+ .story-film-library-toggle{flex-wrap:wrap;gap:9px}
+ .story-film-library-toggle small{width:100%;order:3;margin-top:-5px}
+ .story-film-library .story-film-collections{grid-template-columns:1fr;gap:32px}
+}
+@media(prefers-reduced-motion:reduce){.story-film-library-panel,.story-film-library-icon{transition:none!important}}
+@supports(animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){
+  .story-films-minimal .story-film-library .story-film-row,
+  .story-films-minimal .story-film-library .story-film-list-head{animation:none!important}
+ }
+}
