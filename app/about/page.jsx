@@ -5,7 +5,7 @@ import { CERTIFICATES, PERSON, SKILLS, TIMELINE } from '../../components/site';
 export const metadata = {
   title: 'About',
   description:
-    'About Gaurav Suryavanshi: SDET at Vidal Health TPA in Pune, former backend developer and backend automation intern, B.E. Computer Science (CGPA 8.96), with a copyright-registered machine-learning project.',
+    'About Gaurav Suryavanshi: SDET at Bajaj Finserv Health in Pune, former backend developer and backend automation intern, B.E. Computer Science (CGPA 8.96), with a copyright-registered machine-learning project.',
   alternates: { canonical: '/about' },
   openGraph: { url: '/about', title: 'About — Gaurav Suryavanshi', type: 'profile' },
 };
