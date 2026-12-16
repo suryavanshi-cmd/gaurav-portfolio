@@ -5,9 +5,7 @@ import './css/pages.css';
 import './css/lab.css';
 import './css/ported.css';
 import SiteNav from '../components/SiteNav';
-import CinematicIntro from '../components/CinematicIntro';
 import SiteFooter from '../components/SiteFooter';
-import PhysicsField from '../components/PhysicsField';
 import Chat from '../components/Chat';
 import JsonLd from '../components/JsonLd';
 import { RevealOnRoute } from '../components/ui';
@@ -133,8 +131,6 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <a href="#main" className="skip">Skip to content</a>
-        <CinematicIntro />
-        <PhysicsField />
         <SiteNav />
         {children}
         <SiteFooter />

@@ -34,7 +34,7 @@ const facts = [
     id: 'role',
     title: 'Current role',
     category: 'profile',
-    text: 'Gaurav Suryavanshi is a Software Development Engineer in Test (SDET) at Vidal Health TPA in Pune, since 2024. He owns and extends a Java 17 + TestNG + Rest-Assured API automation framework for health-insurance claims processing, covering end-to-end claim, enrollment and partner-integration flows.',
+    text: 'Gaurav Suryavanshi is a Software Development Engineer in Test (SDET) at Bajaj Finserv Health in Pune, since 2024. He owns and extends a Java 17 + TestNG + Rest-Assured API automation framework for health-insurance claims processing, covering end-to-end claim, enrollment and partner-integration flows.',
     keywords: ['now', 'current', 'today', 'employer', 'company', 'sdet', 'vidal'],
     weight: 1.25,
     href: '/about#path-title',

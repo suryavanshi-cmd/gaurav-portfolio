@@ -32,13 +32,12 @@ export const PERSON = {
   email: 'gauravsuryvanshi06@gmail.com',
   github: 'https://github.com/suryavanshi-cmd',
   resume: '/Gaurav-Suryavanshi-Resume.pdf',
-  employer: 'Vidal Health TPA',
+  employer: 'Bajaj Finserv Health',
 };
 
 export const SITE = {
-  title: 'Gaurav Suryavanshi — SDET, API automation and LLM tools',
-  description:
-    'Gaurav Suryavanshi is an SDET in Pune. He builds API test automation in Java 17, TestNG and Rest-Assured, writes backend services in Node.js and NestJS, and makes LLM tools and live demos you can try in the browser.',
+  title: 'Gaurav Suryavanshi — AI Full-Stack Engineer',
+  description: 'AI full-stack engineer and SDET in Pune, building LLM inference, neural networks, reinforcement learning, RAG and backend automation.',
   keywords: [
     'Gaurav Suryavanshi',
     'SDET',
@@ -58,22 +57,22 @@ export const SITE = {
 
 /* Skills exactly as grouped on the résumé. */
 export const SKILLS = [
-  { group: 'Test automation', items: ['Rest-Assured', 'TestNG', 'JUnit', 'Selenium', 'Postman', 'Bruno', 'Contract & regression suites', 'Data-driven & parallel runs'] },
-  { group: 'Languages', items: ['Java 17', 'JavaScript', 'TypeScript', 'Python', 'SQL / PLSQL', 'C++'] },
-  { group: 'Backend', items: ['Spring Boot', 'Node.js', 'Express', 'NestJS', 'REST APIs', 'SSE', 'JWT auth', 'Microservices'] },
-  { group: 'Databases', items: ['Oracle SQL / PLSQL', 'MongoDB', 'SQLite', 'Query-level assertions', 'Blue-green validation'] },
-  { group: 'Tools & CI', items: ['Git', 'GitHub', 'Docker', 'Maven', 'CI/CD', 'ELK', 'JSON / HAR tooling'] },
+ {group:'ML / Deep learning',items:['PyTorch','NumPy','MLP','RNN / LSTM','Backprop / BPTT','Adam','Transformers','Q-learning','DQN','REINFORCE']},
+ {group:'LLM systems',items:['KV cache','Prefill / decode','Continuous batching','Top-k / top-p','SSE streaming','Hybrid RAG','BM25','pgvector','RRF','Tool calling','Claude agents','LLM evaluation']},
+ {group:'Backend',items:['Python','FastAPI','Java 17','Spring Boot','Node.js','NestJS','Express','REST','SSE','JWT','Microservices','Redis']},
+ {group:'Data & tools',items:['Oracle SQL / PLSQL','PostgreSQL / pgvector','Supabase','MongoDB','Docker','Git','CI/CD','ELK','Maven']},
+ {group:'Test automation',items:['Rest-Assured','Playwright','API regression','Data validation','Blue-green deployment','EBR']}
 ];
 
 export const TIMELINE = [
   {
     when: '2024 — now',
     title: 'SDET',
-    where: 'Vidal Health TPA, Pune',
+    where: 'Bajaj Finserv Health, Pune',
     points: [
-      'Own the Java 17 + TestNG + Rest-Assured framework that tests health-insurance claims APIs.',
-      'Built a partner-integration regression suite of 190+ test cases, with schema and database checks.',
-      'Tuned TestNG for parallel runs — faster regression, steadier CI.',
+      'Built Claude-based agents using RAG and semantic search to generate API and microservice tests.',
+      'Scaled Java 17, Rest-Assured and Playwright automation across 190+ journeys, 10+ portals, 200+ microservices and 2,000+ APIs; replaced ~90% of manual testing.',
+      'Verified distributed scheduler locking with Redis/Redisson and validated insurer payloads against data dictionaries.',
       'Tested database migrations, blue-green deploys and real-time (SSE) claim flows.',
     ],
   },
@@ -106,7 +105,7 @@ export const TIMELINE = [
 export const CERTIFICATES = [
   'Introduction to Generative AI — Udemy',
   'Introduction to Machine Learning — Coursera',
-  'Java — Udemy',
+  'C++ Certified Entry-level Programmer (CPE)',
   'Copyright: Wildlife Conservation and Analysis Using Machine Learning',
 ];
 
