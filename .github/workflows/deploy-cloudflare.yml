@@ -147,17 +147,46 @@ jobs:
       - name: Verify the live site served the new build
         if: steps.creds.outputs.present == 'true'
         run: |
-          set -e
-          # Give the edge a moment to pick the new version up.
-          sleep 20
-          canonical=$(curl -sS --max-time 30 https://www.gauravspace.com/ \
-            | grep -o 'rel="canonical" href="[^"]*"' | head -1 || true)
-          echo "canonical: $canonical"
-          case "$canonical" in
-            *www.gauravspace.com*) echo "canonical OK" ;;
-            *) echo "::error::canonical is still '$canonical'"; exit 1 ;;
-          esac
-          ask=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
-            https://www.gauravspace.com/ask || true)
-          echo "/ask: $ask"
-          [ "$ask" = "200" ] || { echo "::error::/ask returned $ask"; exit 1; }
+          set -euo pipefail
+          base=https://www.gauravspace.com
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          # Follow redirects, check real HTTP status, and parse HTML rather than
+          # assuming canonical attributes appear in one particular order.
+          for attempt in 1 2 3 4 5 6; do
+            echo "Live verification attempt $attempt/6"
+            home=$(curl -sS -L --max-time 25 --compressed \
+              -H 'Cache-Control: no-cache' -A 'Mozilla/5.0 (compatible; PortfolioCI/1.0)' \
+              -o "$tmp/home.html" -w '%{http_code}' "$base/" || true)
+            ask=$(curl -sS -L --max-time 25 \
+              -A 'Mozilla/5.0 (compatible; PortfolioCI/1.0)' \
+              -o /dev/null -w '%{http_code}' "$base/ask" || true)
+            echo "Homepage HTTP: $home; /ask HTTP: $ask"
+            if [ "$home" = 200 ] && [ "$ask" = 200 ] && python3 - "$tmp/home.html" "$base" <<'PY'
+          import sys
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin, urlsplit
+          class Canonical(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.links = []
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == 'link' and 'canonical' in (a.get('rel') or '').lower().split():
+                      self.links.append(a.get('href') or '')
+          parser = Canonical()
+          with open(sys.argv[1], encoding='utf-8', errors='replace') as f:
+              parser.feed(f.read())
+          expected = sys.argv[2]
+          valid = [urljoin(expected + '/', link) for link in parser.links if link]
+          print('Canonical:', valid)
+          assert len(valid) == 1 and valid[0].rstrip('/') == expected, 'Missing or incorrect homepage canonical'
+          PY
+            then
+              echo "Live homepage and /ask verified."
+              exit 0
+            fi
+            if [ "$attempt" -lt 6 ]; then sleep 15; fi
+          done
+          echo "::error::Live verification failed after retries; inspect HTTP status, domain routing, bot protection and canonical metadata."
+          exit 1
