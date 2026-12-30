@@ -28,10 +28,14 @@ const TECH_BADGES = [
 function RevealHeading({ as: Tag = 'h2', text, className = '', blink = false }) {
   const chars = useMemo(() => [...text], [text]);
   return (
-    <Tag className={`port-heading ${blink ? 'port-cursor-active' : ''} ${className}`.trim()}>
+    <Tag
+      aria-label={text}
+      className={`port-heading ${blink ? 'port-cursor-active' : ''} ${className}`.trim()}
+    >
       {chars.map((char, index) => (
         <span
           key={`${text}-${index}`}
+          aria-hidden="true"
           className="port-reveal-char"
           style={{ transitionDelay: `${index * 24}ms` }}
         >
@@ -63,7 +67,7 @@ export default function AntigravityPort() {
   const runningRef = useRef(false);
   const pausedRef = useRef(false);
   const messagesRef = useRef([]);
-  const timerRef = useRef(null);
+  const cancelSleepRef = useRef(null);
   const abortRef = useRef(null);
   const startedAtRef = useRef(0);
   const elapsedBeforePauseRef = useRef(0);
@@ -75,6 +79,7 @@ export default function AntigravityPort() {
   const [topic, setTopic] = useState('Autonomous multi-agent RAG orchestrator with real-time decision engine');
   const [engineMode, setEngineMode] = useState('AUTONOMOUS_ENGINE');
   const [targetLimit, setTargetLimit] = useState(MAX_MESSAGES);
+  const [targetLimitInput, setTargetLimitInput] = useState(String(MAX_MESSAGES));
   const [speedMs, setSpeedMs] = useState(280);
 
   const [ollamaUrl, setOllamaUrl] = useState('http://localhost:11434');
@@ -103,6 +108,15 @@ export default function AntigravityPort() {
     const host = rootRef.current;
     if (!host) return undefined;
     const sections = host.querySelectorAll('[data-port-section]');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const allVisible = {};
+      sections.forEach((s) => {
+        const id = s.getAttribute('data-port-section');
+        if (id) allVisible[id] = true;
+      });
+      setVisibleSections(allVisible);
+      return undefined;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -112,7 +126,7 @@ export default function AntigravityPort() {
           observer.unobserve(entry.target);
         });
       },
-      { threshold: 0.14 }
+      { threshold: 0.01 }
     );
     sections.forEach((s) => observer.observe(s));
     return () => observer.disconnect();
@@ -166,10 +180,14 @@ export default function AntigravityPort() {
       host.style.setProperty('--py', `${event.clientY}px`);
     };
 
-    const themeObserver = new MutationObserver(() => {
+    const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const onThemeChange = () => {
       isDark = resolveDark();
-    });
+      if (prefersReduced) draw(0);
+    };
+    const themeObserver = new MutationObserver(onThemeChange);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    colorSchemeQuery.addEventListener('change', onThemeChange);
 
     const draw = (time) => {
       ctx.clearRect(0, 0, width, height);
@@ -210,6 +228,7 @@ export default function AntigravityPort() {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('mousemove', onMove);
+      colorSchemeQuery.removeEventListener('change', onThemeChange);
       themeObserver.disconnect();
     };
   }, []);
@@ -220,12 +239,19 @@ export default function AntigravityPort() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
+  const cancelPendingSleep = useCallback(() => {
+    if (cancelSleepRef.current) {
+      cancelSleepRef.current();
+      cancelSleepRef.current = null;
+    }
+  }, []);
+
   // Cleanup timers on unmount
   useEffect(() => () => {
     runningRef.current = false;
-    if (timerRef.current) window.clearTimeout(timerRef.current);
+    cancelPendingSleep();
     if (abortRef.current) abortRef.current.abort();
-  }, []);
+  }, [cancelPendingSleep]);
 
   const syncElapsed = useCallback(() => {
     const active = runningRef.current && !pausedRef.current ? Date.now() - startedAtRef.current : 0;
@@ -243,6 +269,7 @@ export default function AntigravityPort() {
       const data = await res.json();
       const names = (data.models || []).map((m) => m.name).filter(Boolean);
       if (!names.length) throw new Error('No models installed');
+      ollamaFallbackRef.current = false;
       setOllamaModels(names);
       setOllamaModel(names.includes('qwen2.5:1.5b') ? 'qwen2.5:1.5b' : names[0]);
       setNotice(`Connected to Ollama at ${base} (${names.length} models ready).`);
@@ -278,9 +305,10 @@ export default function AntigravityPort() {
 
       if (engineMode === 'CUSTOM_API' && apiBaseUrl.trim()) {
         const started = Date.now();
+        const ctrl = new AbortController();
+        abortRef.current = ctrl;
+        const timeout = window.setTimeout(() => ctrl.abort(), 18000);
         try {
-          const ctrl = new AbortController();
-          abortRef.current = ctrl;
           const headers = { 'Content-Type': 'application/json' };
           if (apiKey.trim()) headers.Authorization = `Bearer ${apiKey.trim()}`;
           const role = getRoleForStep(step);
@@ -317,7 +345,9 @@ export default function AntigravityPort() {
           };
         } catch (err) {
           if (err?.name === 'AbortError' && (!runningRef.current || pausedRef.current)) throw err;
-          setNotice(`Custom API fallback (${err?.message || 'error'}) — continuing via Autonomous Engine.`);
+          setNotice(`Custom API fallback (${err?.name === 'AbortError' ? 'timeout' : err?.message || 'error'}) — continuing via Autonomous Engine.`);
+        } finally {
+          window.clearTimeout(timeout);
         }
       }
 
@@ -326,8 +356,8 @@ export default function AntigravityPort() {
     [apiBaseUrl, apiKey, apiModel, engineMode, ollamaModel, ollamaUrl, topic]
   );
 
-  const runLoop = useCallback(async () => {
-    const total = clampMessageLimit(targetLimit);
+  const runLoop = useCallback(async (overrideTotal) => {
+    const total = clampMessageLimit(overrideTotal ?? targetLimit);
     while (runningRef.current && !pausedRef.current && messagesRef.current.length < total) {
       const nextStep = messagesRef.current.length + 1;
       setActiveRole(getRoleForStep(nextStep));
@@ -341,9 +371,16 @@ export default function AntigravityPort() {
       } catch {
         break;
       }
-      if (messagesRef.current.length >= total) break;
+      if (messagesRef.current.length >= total || !runningRef.current || pausedRef.current) break;
       await new Promise((resolve) => {
-        timerRef.current = window.setTimeout(resolve, speedMs);
+        const id = window.setTimeout(() => {
+          cancelSleepRef.current = null;
+          resolve();
+        }, speedMs);
+        cancelSleepRef.current = () => {
+          window.clearTimeout(id);
+          resolve();
+        };
       });
     }
 
@@ -361,8 +398,9 @@ export default function AntigravityPort() {
   }, [executeStep, speedMs, syncElapsed, targetLimit]);
 
   const handleStart = () => {
-    const total = clampMessageLimit(targetLimit);
+    const total = clampMessageLimit(targetLimitInput, MAX_MESSAGES);
     setTargetLimit(total);
+    setTargetLimitInput(String(total));
     if (messagesRef.current.length >= total) {
       messagesRef.current = [];
       setMessages([]);
@@ -375,7 +413,7 @@ export default function AntigravityPort() {
     startedAtRef.current = Date.now();
     setRunning(true);
     setPaused(false);
-    runLoop();
+    runLoop(total);
   };
 
   const handlePauseToggle = () => {
@@ -383,7 +421,7 @@ export default function AntigravityPort() {
     if (!pausedRef.current) {
       pausedRef.current = true;
       elapsedBeforePauseRef.current += Date.now() - startedAtRef.current;
-      if (timerRef.current) window.clearTimeout(timerRef.current);
+      cancelPendingSleep();
       if (abortRef.current) abortRef.current.abort();
       setPaused(true);
       setActiveRole(null);
@@ -392,7 +430,7 @@ export default function AntigravityPort() {
       pausedRef.current = false;
       startedAtRef.current = Date.now();
       setPaused(false);
-      runLoop();
+      runLoop(targetLimit);
     }
   };
 
@@ -400,7 +438,7 @@ export default function AntigravityPort() {
     runningRef.current = false;
     pausedRef.current = false;
     ollamaFallbackRef.current = false;
-    if (timerRef.current) window.clearTimeout(timerRef.current);
+    cancelPendingSleep();
     if (abortRef.current) abortRef.current.abort();
     messagesRef.current = [];
     elapsedBeforePauseRef.current = 0;
@@ -449,8 +487,13 @@ export default function AntigravityPort() {
 
           <div className="port-marquee" aria-label="Core stack">
             <div className="port-marquee-track">
-              {[...TECH_BADGES, ...TECH_BADGES].map((item, idx) => (
-                <div className="port-badge" key={`${item.name}-${idx}`} title={item.name}>
+              {TECH_BADGES.map((item) => (
+                <div className="port-badge" key={item.name} title={item.name}>
+                  <span>{item.short}</span>
+                </div>
+              ))}
+              {TECH_BADGES.map((item) => (
+                <div className="port-badge" key={`${item.name}-dup`} title={item.name} aria-hidden="true">
                   <span>{item.short}</span>
                 </div>
               ))}
@@ -567,8 +610,19 @@ export default function AntigravityPort() {
                   type="number"
                   min={1}
                   max={MAX_MESSAGES}
-                  value={targetLimit}
-                  onChange={(e) => setTargetLimit(clampMessageLimit(e.target.value, MAX_MESSAGES))}
+                  value={targetLimitInput}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setTargetLimitInput(raw);
+                    if (raw.trim() !== '') {
+                      setTargetLimit(clampMessageLimit(raw, MAX_MESSAGES));
+                    }
+                  }}
+                  onBlur={() => {
+                    const clamped = clampMessageLimit(targetLimitInput, MAX_MESSAGES);
+                    setTargetLimit(clamped);
+                    setTargetLimitInput(String(clamped));
+                  }}
                 />
               </label>
 
@@ -697,7 +751,7 @@ export default function AntigravityPort() {
               ))}
             </div>
 
-            <div className="port-feed" ref={feedRef}>
+            <div className="port-feed" ref={feedRef} role="log" aria-live="polite" aria-label="Autonomous agent messages">
               {messages.length === 0 ? (
                 <div className="port-feed-empty">
                   Ready. Press <strong>START_LOOP</strong> to run a non-stop automated 100-message prompt &rarr; creation chain.

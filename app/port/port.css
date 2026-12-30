@@ -7,6 +7,7 @@
   --port-border: rgba(0, 0, 0, 0.12);
   --port-border-strong: rgba(0, 0, 0, 0.35);
   --port-accent: #1a73e8;
+  --port-on-accent: #ffffff;
   --port-accent-2: #9334e6;
   --port-ok: #0d9488;
   --port-warn: #b45309;
@@ -32,6 +33,7 @@
   --port-border: rgba(255, 255, 255, 0.12);
   --port-border-strong: rgba(255, 255, 255, 0.42);
   --port-accent: #00f2ff;
+  --port-on-accent: #000000;
   --port-accent-2: #a78bfa;
   --port-ok: #00ff9c;
   --port-warn: #fbbf24;
@@ -48,6 +50,7 @@
     --port-border: rgba(255, 255, 255, 0.12);
     --port-border-strong: rgba(255, 255, 255, 0.42);
     --port-accent: #00f2ff;
+    --port-on-accent: #000000;
     --port-accent-2: #a78bfa;
     --port-ok: #00ff9c;
     --port-warn: #fbbf24;
@@ -209,7 +212,7 @@
 
 .port-btn-accent:hover {
   background: var(--port-accent);
-  color: #000;
+  color: var(--port-on-accent);
 }
 
 .port-btn-ghost {
@@ -341,7 +344,7 @@
 
 .port-card-cta:hover {
   background: var(--port-accent);
-  color: #000;
+  color: var(--port-on-accent);
 }
 
 /* Studio */
@@ -492,7 +495,7 @@
 .port-sbtn-primary {
   border-color: var(--port-accent);
   background: var(--port-accent);
-  color: #000;
+  color: var(--port-on-accent);
   font-weight: 700;
 }
 
@@ -634,5 +637,20 @@
 
   .port-section {
     padding: 48px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .port-section,
+  .port-reveal-char {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
+  }
+
+  .port-marquee-track,
+  .port-cursor-active::after {
+    animation: none;
   }
 }

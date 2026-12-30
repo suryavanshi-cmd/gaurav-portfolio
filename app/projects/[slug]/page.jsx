@@ -34,7 +34,8 @@ export default async function ProjectPage({ params }) {
   if (!project) notFound();
 
   const kind = KINDS[project.kind];
-  const live = project.live ? labBySlug[project.live] : null;
+  const liveLab = project.live && !project.live.startsWith('/') ? labBySlug[project.live] : null;
+  const liveHref = project.live?.startsWith('/') ? project.live : liveLab ? `/lab/${liveLab.slug}` : null;
   const index = projects.findIndex((p) => p.slug === slug);
   const prev = projects[index - 1];
   const next = projects[index + 1];
@@ -61,15 +62,15 @@ export default async function ProjectPage({ params }) {
           <Link href="/projects" className="crumb">‹ All projects</Link>
           <div className="detail-meta" data-rise>
             <span className={`badge ${kind.badge}`}>{kind.label}</span>
-            {live ? <span className="badge badge-live"><span className="live-dot" aria-hidden="true" />Live demo</span> : null}
+            {liveHref ? <span className="badge badge-live"><span className="live-dot" aria-hidden="true" />Live demo</span> : null}
             <span className="muted" style={{ fontSize: 14 }}>{project.where || project.category}</span>
           </div>
           <h1 className="headline" data-rise style={{ '--rise': 1 }}>{project.title}</h1>
           <p className="lede" data-rise style={{ '--rise': 2 }}>{project.note}</p>
 
-          {live || project.source ? (
+          {liveHref || project.source ? (
             <div className="detail-links" data-rise style={{ '--rise': 3 }}>
-              {live ? <Link href={`/lab/${live.slug}`} className="btn btn-primary">Try the live demo</Link> : null}
+              {liveHref ? <Link href={liveHref} className="btn btn-primary">Try the live demo</Link> : null}
               {project.source ? (
                 <a href={project.source} className="btn btn-ghost" target="_blank" rel="noreferrer noopener">View the code ↗</a>
               ) : null}

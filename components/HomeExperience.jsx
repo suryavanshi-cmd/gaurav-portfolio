@@ -313,6 +313,20 @@ export default function HomeExperience({
     [timeline]
   );
 
+  const handleArchKeyDown = (event, currentIndex) => {
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % ARCH_MODES.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + ARCH_MODES.length) % ARCH_MODES.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = ARCH_MODES.length - 1;
+    else return;
+
+    event.preventDefault();
+    const nextMode = ARCH_MODES[nextIndex];
+    setArchId(nextMode.id);
+    document.getElementById(`arch-tab-${nextMode.id}`)?.focus();
+  };
+
   return (
     <main id="main" className="gx-home">
       <div className="gx-shell">
@@ -415,23 +429,35 @@ export default function HomeExperience({
           <div className="gx-arch-panel">
             <div className="gx-arch-bar">
               <div className="gx-tablist" role="tablist" aria-label="Architecture blueprints">
-                {ARCH_MODES.map((mode) => (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={mode.id === archId}
-                    className={`gx-tab ${mode.id === archId ? 'is-active' : ''}`}
-                    onClick={() => setArchId(mode.id)}
-                  >
-                    {mode.tab}
-                  </button>
-                ))}
+                {ARCH_MODES.map((mode, index) => {
+                  const selected = mode.id === archId;
+                  return (
+                    <button
+                      key={mode.id}
+                      id={`arch-tab-${mode.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-controls="arch-tabpanel"
+                      tabIndex={selected ? 0 : -1}
+                      className={`gx-tab ${selected ? 'is-active' : ''}`}
+                      onClick={() => setArchId(mode.id)}
+                      onKeyDown={(e) => handleArchKeyDown(e, index)}
+                    >
+                      {mode.tab}
+                    </button>
+                  );
+                })}
               </div>
               <span className="gx-status-badge">{activeArch.status}</span>
             </div>
 
-            <div className="gx-arch-body" role="tabpanel">
+            <div
+              id="arch-tabpanel"
+              className="gx-arch-body"
+              role="tabpanel"
+              aria-labelledby={`arch-tab-${activeArch.id}`}
+            >
               <p className="gx-small-kicker">{activeArch.kicker}</p>
               <h3>{activeArch.title}</h3>
 
@@ -513,6 +539,7 @@ export default function HomeExperience({
                 <button
                   key={filter.key}
                   type="button"
+                  aria-pressed={projectFilter === filter.key}
                   className={`gx-filter-btn ${projectFilter === filter.key ? 'is-active' : ''}`}
                   onClick={() => setProjectFilter(filter.key)}
                 >
@@ -575,6 +602,7 @@ export default function HomeExperience({
                 <button
                   key={tab}
                   type="button"
+                  aria-pressed={skillFilter === tab}
                   className={`gx-filter-btn ${skillFilter === tab ? 'is-active' : ''}`}
                   onClick={() => setSkillFilter(tab)}
                 >

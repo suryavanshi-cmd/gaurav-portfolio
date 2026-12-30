@@ -14,6 +14,7 @@
   --gx-border: #e2e8f0;
   --gx-border-strong: #cbd5e1;
   --gx-accent: #1d4ed8;
+  --gx-on-accent: #ffffff;
   --gx-accent-soft: #eff6ff;
   --gx-ok: #047857;
   --gx-ok-soft: #ecfdf5;
@@ -37,6 +38,7 @@
   --gx-border: #232a38;
   --gx-border-strong: #334155;
   --gx-accent: #60a5fa;
+  --gx-on-accent: #0b0d12;
   --gx-accent-soft: rgba(59, 130, 246, 0.14);
   --gx-ok: #34d399;
   --gx-ok-soft: rgba(16, 185, 129, 0.14);
@@ -54,6 +56,7 @@
     --gx-border: #232a38;
     --gx-border-strong: #334155;
     --gx-accent: #60a5fa;
+    --gx-on-accent: #0b0d12;
     --gx-accent-soft: rgba(59, 130, 246, 0.14);
     --gx-ok: #34d399;
     --gx-ok-soft: rgba(16, 185, 129, 0.14);
@@ -220,7 +223,7 @@
 
 .gx-btn-accent:hover {
   background: var(--gx-accent);
-  color: #ffffff;
+  color: var(--gx-on-accent);
 }
 
 .gx-btn kbd {

@@ -89,6 +89,11 @@ test('a citation points at somewhere the visitor can go', () => {
       doc.href.startsWith('/') || doc.href.startsWith('mailto:') || doc.href.startsWith('http'),
       `${doc.id} points at a page rather than a fragment: ${doc.href}`,
     );
+    assert.notEqual(
+      doc.href,
+      '/#contact-title',
+      `${doc.id} should point to /#contact on the redesigned homepage`,
+    );
   }
 });
 

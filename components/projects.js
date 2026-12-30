@@ -91,7 +91,7 @@ export const projects = [
       'Instrument every agent run in Langfuse for trace inspection, workflow evaluation and failure review.',
     ],
     outcome: 'Repeatable, trace-verified multi-agent engineering and QA orchestration.',
-    live: 'assistant',
+    live: '/port',
     featured: true,
   },
   {

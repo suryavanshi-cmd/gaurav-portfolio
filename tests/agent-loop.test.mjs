@@ -3,18 +3,33 @@ import assert from 'node:assert/strict';
 import {
   AGENT_ROLES,
   MAX_MESSAGES,
+  PHASES,
   buildNextPrompt,
   clampMessageLimit,
   exportTranscriptMarkdown,
   generateAutonomousMessage,
+  getPhaseForStep,
+  getRoleForStep,
+  runOllamaStep,
 } from '../components/port/agentEngine.js';
 
-test('clampMessageLimit enforces 1..100 bounds', () => {
+test('clampMessageLimit enforces 1..100 bounds and fallbacks', () => {
   assert.equal(clampMessageLimit(0), 1);
   assert.equal(clampMessageLimit(-5), 1);
   assert.equal(clampMessageLimit(42), 42);
   assert.equal(clampMessageLimit(250), MAX_MESSAGES);
   assert.equal(clampMessageLimit('abc'), MAX_MESSAGES);
+  assert.equal(clampMessageLimit('', 25), 25);
+  assert.equal(clampMessageLimit(null, 10), 10);
+});
+
+test('getRoleForStep and getPhaseForStep handle boundaries safely', () => {
+  assert.equal(getRoleForStep(1), AGENT_ROLES[0]);
+  assert.equal(getRoleForStep(0), AGENT_ROLES[0]);
+  assert.equal(getRoleForStep(5), AGENT_ROLES[0]);
+  assert.equal(getPhaseForStep(1, 100), PHASES[0]);
+  assert.equal(getPhaseForStep(100, 100), PHASES[PHASES.length - 1]);
+  assert.equal(getPhaseForStep(1, 0), PHASES[0]);
 });
 
 test('buildNextPrompt evolves across steps using prior history', () => {
@@ -58,4 +73,52 @@ test('exportTranscriptMarkdown renders complete Markdown report', () => {
   assert.match(md, /## #001 — ORCHESTRATOR/);
   assert.match(md, /## #002 — RAG_RETRIEVER/);
   assert.match(md, /Seed Topic\*\*: Agentic Studio Test/);
+});
+
+test('runOllamaStep handles successful generation and failure cases', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url, init) => {
+      assert.equal(url, 'http://localhost:11434/api/generate');
+      assert.equal(init.method, 'POST');
+      return {
+        ok: true,
+        async json() {
+          return { response: 'Synthesized step response from local model.' };
+        },
+      };
+    };
+
+    const msg = await runOllamaStep({
+      baseUrl: 'http://localhost:11434/',
+      model: 'qwen2.5:1.5b',
+      step: 1,
+      total: 10,
+      topic: 'RAG Test',
+      history: [],
+    });
+    assert.equal(msg.mode, 'ollama');
+    assert.equal(msg.role, 'ORCHESTRATOR');
+    assert.equal(msg.output, 'Synthesized step response from local model.');
+    assert.deepEqual(msg.ragRefs, ['ollama:qwen2.5:1.5b']);
+
+    globalThis.fetch = async () => ({ ok: false, status: 502 });
+    await assert.rejects(
+      () => runOllamaStep({ step: 1, total: 10, topic: 'RAG Test' }),
+      /Ollama HTTP 502/,
+    );
+
+    globalThis.fetch = async () => ({
+      ok: true,
+      async json() {
+        return { response: '   ' };
+      },
+    });
+    await assert.rejects(
+      () => runOllamaStep({ step: 1, total: 10, topic: 'RAG Test' }),
+      /Empty Ollama response/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
