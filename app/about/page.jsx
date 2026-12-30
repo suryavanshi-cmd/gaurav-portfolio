@@ -5,7 +5,7 @@ import { CERTIFICATES, PERSON, SKILLS, TIMELINE } from '../../components/site';
 export const metadata = {
   title: 'About',
   description:
-    'About Gaurav Suryavanshi: SDET at Bajaj Finserv Health in Pune, former backend developer and backend automation intern, B.E. Computer Science (CGPA 8.96), with a copyright-registered machine-learning project.',
+    'About Gaurav Suryavanshi: SDET at Bajaj Finserv Health Limited in Pune, former backend developer and backend automation intern, B.E. Computer Engineering (CGPA 8.96/10), with a copyright-registered machine-learning project.',
   alternates: { canonical: '/about' },
   openGraph: { url: '/about', title: 'About — Gaurav Suryavanshi', type: 'profile' },
 };
@@ -29,6 +29,7 @@ export default function AboutPage() {
             <div className="btn-row" data-rise style={{ '--rise': 4 }}>
               <a href={PERSON.resume} className="btn btn-primary" download>Download résumé</a>
               <CopyEmail email={PERSON.email} className="btn btn-ghost">Copy email</CopyEmail>
+              <a href={`tel:${PERSON.phone.replace(/\s+/g, '')}`} className="btn btn-ghost">{PERSON.phone}</a>
             </div>
           </div>
           <aside className="about-side" data-rise style={{ '--rise': 2 }}>
