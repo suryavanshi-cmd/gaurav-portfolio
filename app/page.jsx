@@ -1,5 +1,5 @@
 import HomeExperience from '../components/HomeExperience';
-import { PERSON, SITE, SKILLS, TIMELINE } from '../components/site';
+import { CERTIFICATES, PERSON, SITE, SKILLS, TIMELINE } from '../components/site';
 import { posts } from '../components/posts';
 import './minimal.css';
 
@@ -25,6 +25,7 @@ export default function HomePage() {
       person={PERSON}
       timeline={TIMELINE}
       skills={SKILLS}
+      certificates={CERTIFICATES}
     />
   );
 }

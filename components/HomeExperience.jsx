@@ -1,125 +1,178 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CopyEmail } from './ui';
 import { openAssistant } from './SiteNav';
+
+const SECTION_LINKS = [
+  { href: '#architecture', label: '01 Architecture' },
+  { href: '#experience', label: '02 Experience' },
+  { href: '#projects', label: '03 Projects' },
+  { href: '#skills', label: '04 Skills' },
+  { href: '#principles', label: '05 Principles' },
+  { href: '#writing', label: '06 Writing' },
+  { href: '#education', label: '07 Education' },
+  { href: '#contact', label: '08 Contact' },
+];
+
+const IMPACT_METRICS = [
+  {
+    value: '200+',
+    label: 'Microservices Covered',
+    detail: 'Claims, pre-authorization, enrollment & insurer integrations',
+  },
+  {
+    value: '2,000+',
+    label: 'Production APIs',
+    detail: 'Automated via Java 17, TestNG & REST Assured',
+  },
+  {
+    value: '190+',
+    label: 'Partner Regression Cases',
+    detail: 'Contracts, business calculations & Oracle DB checks',
+  },
+  {
+    value: '36-Case',
+    label: 'RAG & LLM Eval Suite',
+    detail: 'Retrieval quality, citations & safe abstention checks',
+  },
+];
 
 const ARCH_MODES = [
   {
     id: 'enterprise',
-    tab: 'Enterprise QA',
+    tab: 'Enterprise QA Grid',
     kicker: 'PRODUCTION VERIFICATION PIPELINE',
-    title: 'Bajaj Finserv Health — Full-Stack Regression',
-    status: 'CI/CD GREEN',
-    nodes: [
-      { label: '200+ Services', sub: 'Claims · Pre-Auth', color: '#2563eb' },
-      { label: '2,000+ APIs', sub: 'Java 17 · REST Assured', color: '#7c3aed' },
-      { label: '190+ Suites', sub: 'Contracts · Playwright', color: '#0891b2' },
-      { label: 'Oracle SQL', sub: 'State & Data Integrity', color: '#059669' },
+    title: 'Bajaj Finserv Health — Full-Stack Regression Architecture',
+    status: 'CI/CD Automated',
+    stages: [
+      {
+        num: '01',
+        title: 'UI & API Ingestion',
+        sub: '200+ microservices across claims, pre-authorization, and enrollment workflows.',
+      },
+      {
+        num: '02',
+        title: 'Execution Layer',
+        sub: 'Parallel Java 17, TestNG, REST Assured, and self-healing Playwright suites.',
+      },
+      {
+        num: '03',
+        title: 'Contract & Logic Checks',
+        sub: '190+ partner regression cases validating schemas, calculations, and errors.',
+      },
+      {
+        num: '04',
+        title: 'Data Integrity Gate',
+        sub: 'Oracle SQL verification, network traces, logs, and release sign-off checks.',
+      },
     ],
-    metrics: [
-      ['Coverage', '200+ microservices'],
-      ['Contracts', '2,000+ APIs'],
-      ['UI + API', 'Self-healing E2E'],
+    specs: [
+      ['Primary Frameworks', 'Java 17 · TestNG · REST Assured · Playwright'],
+      ['Verification Scope', 'Frontend UI · REST Contracts · Oracle Records'],
+      ['Release Cadence', 'Parallel CI/CD regression & UAT support'],
     ],
     summary:
-      'Parallel, data-driven TestNG and self-healing Playwright suites verify frontend actions, API contracts, business calculations, and Oracle database records together.',
+      'A unified verification pipeline that validates user interface actions, backend API contracts, business calculations, and stored Oracle database records in parallel across every release cycle.',
     href: '/projects/claims-api-test-framework',
-    hrefLabel: 'Read framework case study →',
+    hrefLabel: 'Read Framework Case Study →',
   },
   {
     id: 'cortex',
-    tab: 'AI-Cortex',
-    kicker: 'MULTI-AGENT QA ORCHESTRATION',
-    title: 'AI-Cortex — Code Change to Verified Tests',
-    status: 'TRACE LIVE',
-    nodes: [
-      { label: 'Code Diff', sub: 'Risk & Scope Scan', color: '#7c3aed' },
-      { label: 'LangGraph', sub: 'Test Plan Router', color: '#2563eb' },
-      { label: 'FE + BE Agents', sub: 'Coordinated Runs', color: '#0d9488' },
-      { label: 'Langfuse Eval', sub: 'Traces & Review', color: '#ea580c' },
+    tab: 'AI-Cortex Multi-Agent QA',
+    kicker: 'AGENTIC ENGINEERING WORKFLOW',
+    title: 'AI-Cortex — Code Change to Trace-Verified Tests',
+    status: 'LangGraph + Langfuse',
+    stages: [
+      {
+        num: '01',
+        title: 'Change Analysis',
+        sub: 'Inspects incoming code diffs to identify impacted UI, API, and data paths.',
+      },
+      {
+        num: '02',
+        title: 'Test Plan Routing',
+        sub: 'LangGraph orchestrator produces a structured, risk-prioritized execution plan.',
+      },
+      {
+        num: '03',
+        title: 'Coordinated Agents',
+        sub: 'Frontend and backend agents execute checks under bounded retry policies.',
+      },
+      {
+        num: '04',
+        title: 'Trace Evaluation',
+        sub: 'Langfuse records every step, latency, and result for disciplined review.',
+      },
     ],
-    metrics: [
-      ['Orchestrator', 'LangGraph DAG'],
-      ['Observability', 'Langfuse traces'],
-      ['Loop Mode', '100-msg Autopilot'],
+    specs: [
+      ['Orchestration', 'LangGraph state-machine workflows'],
+      ['Observability', 'Langfuse traces & evaluation scoring'],
+      ['Interactive Demo', '100-message automated studio (/port)'],
     ],
     summary:
-      'Analyzes incoming code changes, plans targeted tests, coordinates specialized frontend and backend agents, and reviews outcomes with full Langfuse trace observability.',
+      'An AI-assisted engineering and testing workflow designed to analyze code changes, plan targeted tests, coordinate specialized frontend and backend agents, and review test results objectively.',
     href: '/port',
-    hrefLabel: 'Launch 100-msg Autopilot Studio →',
+    hrefLabel: 'Open AI-Cortex Autopilot Studio →',
   },
   {
     id: 'claimlens',
-    tab: 'ClaimLens RAG',
+    tab: 'ClaimLens RAG Eval',
     kicker: 'GROUNDED LLM EVALUATION',
-    title: 'ClaimLens — Retrieval, Citations & Abstention',
-    status: '36/36 BENCH',
-    nodes: [
-      { label: 'Policy Query', sub: 'Health Insurance', color: '#ea580c' },
-      { label: 'Hybrid Search', sub: 'BM25 + Vectors', color: '#7c3aed' },
-      { label: 'Citations', sub: 'Source Evidence', color: '#2563eb' },
-      { label: 'Abstain Gate', sub: 'No Hallucination', color: '#059669' },
+    title: 'ClaimLens — Retrieval, Citation & Abstention Harness',
+    status: '36-Case Benchmark',
+    stages: [
+      {
+        num: '01',
+        title: 'Policy Query Set',
+        sub: '36 curated evaluation prompts spanning answerable and unanswerable cases.',
+      },
+      {
+        num: '02',
+        title: 'Retrieval Comparison',
+        sub: 'Evaluates retrieval methods side by side to isolate recall and precision.',
+      },
+      {
+        num: '03',
+        title: 'Citation Verification',
+        sub: 'Checks that every factual claim maps directly to source policy evidence.',
+      },
+      {
+        num: '04',
+        title: 'Abstention Gate',
+        sub: 'Confirms the model declines cleanly when retrieved evidence is insufficient.',
+      },
     ],
-    metrics: [
-      ['Eval Set', '36 curated cases'],
-      ['Checks', 'Retrieval + citation'],
-      ['Safety', 'Abstention verified'],
+    specs: [
+      ['Evaluation Dataset', '36 structured test & abstention cases'],
+      ['Core Method', 'Source-evidence grounding & comparison'],
+      ['Interactive Lab', 'Try live threshold testing (/lab/eval-gate)'],
     ],
     summary:
-      'Evaluates retrieval strategies side by side, verifies every claim against exact policy evidence, and tests when the model must abstain instead of guessing.',
+      'A disciplined evaluation framework built to verify retrieval relevance, exact policy citations, and safe abstention behavior so language models remain accountable to their source documents.',
     href: '/lab/eval-gate',
-    hrefLabel: 'Try the Eval Gate lab →',
+    hrefLabel: 'Open Evaluation Gate Lab →',
   },
 ];
 
-const IMPACT_STATS = [
-  { value: '200+', label: 'Microservices Verified', sub: 'Claims, pre-auth & enrollment' },
-  { value: '2,000+', label: 'Production APIs', sub: 'Java 17 · TestNG · REST Assured' },
-  { value: '190+', label: 'Partner Regressions', sub: 'Contracts, calcs & Oracle DB' },
-  { value: '36-Case', label: 'RAG & LLM Eval Set', sub: 'Retrieval, citations & abstention' },
-];
-
-const PRINCIPLES = [
-  {
-    num: '01',
-    title: 'Build to break, break to prove.',
-    body: 'I think like both a backend engineer and an adversary. When a feature crosses UI, API, and Oracle state, a green HTTP 200 is only the start of verification — real proof lives in contracts, edge cases, and stored rows.',
-    tag: 'SYSTEMS MINDSET',
-  },
-  {
-    num: '02',
-    title: 'Determinism for APIs, grounding for LLMs.',
-    body: 'Traditional services earn trust through schema assertions and reproducible suites. Agentic systems earn trust through trace-level evals, source citations, and explicit abstention gates when evidence falls short.',
-    tag: 'QUALITY ARCHITECTURE',
-  },
-  {
-    num: '03',
-    title: 'Turn production reality into automated tests.',
-    body: 'Hand-authored scripts lag behind real user behavior. Converting ELK logs and browser HAR journeys into repeatable, chained API tests keeps regression suites anchored to what actually runs in production.',
-    tag: 'PRAGMATIC AUTOMATION',
-  },
-];
-
-const SHOWCASE_FILTERS = [
-  { key: 'all', label: 'All Work' },
+const PROJECT_FILTERS = [
+  { key: 'all', label: 'All Projects' },
   { key: 'ai', label: 'AI & Agents' },
   { key: 'qa', label: 'QA & Automation' },
   { key: 'systems', label: 'Systems From Scratch' },
 ];
 
-const SHOWCASE_PROJECTS = [
+const PROJECTS = [
   {
     slug: 'ai-cortex',
     category: 'ai',
-    hue: 'violet',
     area: 'Multi-Agent Orchestration',
+    metric: 'LangGraph · Langfuse',
     title: 'AI-Cortex',
-    desc: 'AI-assisted engineering and testing workflow that analyzes code changes, plans tests, coordinates frontend and backend agents, and reviews results with LangGraph and Langfuse.',
-    flow: ['Code diff', 'LangGraph', 'FE + BE agents', 'Langfuse eval'],
-    proof: 'LangGraph',
-    proofLabel: 'trace-evaluated multi-agent QA',
+    summary:
+      'An AI-assisted engineering and testing workflow that analyzes code changes, plans tests, coordinates frontend and backend agents, and reviews results with full Langfuse trace evaluation.',
+    flow: ['Code diff', 'Test plan', 'FE + BE agents', 'Langfuse review'],
     stack: 'LangGraph · Langfuse · Python · TypeScript',
     liveHref: '/port',
     liveLabel: 'Open Studio →',
@@ -127,13 +180,12 @@ const SHOWCASE_PROJECTS = [
   {
     slug: 'self-healing-playwright-har',
     category: 'qa',
-    hue: 'cyan',
     area: 'Web & API Automation',
+    metric: 'UI → Chained API',
     title: 'Self-Healing Playwright & HAR-to-JSON',
-    desc: 'Reusable UI automation with self-healing locators paired with a browser network-capture framework that converts user journeys into dynamic, chained API regression tests.',
-    flow: ['Browser UI', 'Self-heal', 'HAR capture', 'Chained API tests'],
-    proof: 'FE → API',
-    proofLabel: 'dynamic correlation & assertions',
+    summary:
+      'Reusable UI automation with self-healing strategies paired with a browser network-capture framework that converts user journeys into repeatable API tests with dynamic values, chained requests, and assertions.',
+    flow: ['User journey', 'Self-heal locator', 'HAR capture', 'Chained API suite'],
     stack: 'Playwright · Java 17 · Node.js · REST Assured',
     liveHref: '/lab/json-journey',
     liveLabel: 'Live Demo →',
@@ -141,27 +193,25 @@ const SHOWCASE_PROJECTS = [
   {
     slug: 'claimlens',
     category: 'ai',
-    hue: 'orange',
     area: 'RAG & LLM Testing',
+    metric: '36-Case Eval Set',
     title: 'ClaimLens',
-    desc: '36-case evaluation harness built to test retrieval methods, exact policy citations, and safe abstention behavior against grounded source evidence.',
-    flow: ['Policy query', 'Retrieval compare', 'Citations', 'Abstain check'],
-    proof: '36 Cases',
-    proofLabel: 'grounded retrieval & citation evals',
+    summary:
+      'A structured 36-case evaluation suite built to assess retrieval quality, verify policy citations against source evidence, and test when a model should abstain from answering.',
+    flow: ['Policy query', 'Retrieval compare', 'Source citation', 'Abstention check'],
     stack: 'Python · FastAPI · RAG · PostgreSQL',
     liveHref: '/lab/eval-gate',
-    liveLabel: 'Try Eval Gate →',
+    liveLabel: 'Eval Gate Lab →',
   },
   {
     slug: 'querylite',
     category: 'systems',
-    hue: 'blue',
     area: 'Database Engine',
+    metric: '22,000 Rows Live',
     title: 'QueryLite SQL Engine',
-    desc: 'A relational database built from scratch with a recursive-descent parser, B+ tree indexes, cost-aware query planner, three join strategies, and undo-log transactions.',
+    summary:
+      'A relational database engine implemented from scratch featuring a recursive-descent SQL parser, B+ tree indexes, a cost-aware query planner, three join algorithms, and undo-log transactions.',
     flow: ['SQL text', 'Parser', 'Planner', 'B+ tree / Join'],
-    proof: '22,000',
-    proofLabel: 'rows queried live in browser',
     stack: 'JavaScript · B+ Tree · Query Planner · node:test',
     liveHref: '/lab/querylite',
     liveLabel: 'Run SQL Live →',
@@ -169,37 +219,53 @@ const SHOWCASE_PROJECTS = [
   {
     slug: 'raft-consensus',
     category: 'systems',
-    hue: 'green',
     area: 'Distributed Systems',
+    metric: '40/40 Fault Runs',
     title: 'Raft Consensus Simulator',
-    desc: 'Interactive Raft leader election, log replication, and majority commit simulation verified across 40 randomized crash and network-partition scenarios.',
+    summary:
+      'An interactive implementation of leader election, log replication, and majority commit rules verified across 40 randomized crash, restart, and network-partition scenarios with zero safety violations.',
     flow: ['Election', 'RequestVote', 'AppendEntries', 'Commit'],
-    proof: '40 / 40',
-    proofLabel: 'fault scenarios, zero safety bugs',
-    stack: 'JavaScript · Discrete-event sim · SVG',
+    stack: 'JavaScript · Discrete-Event Sim · SVG',
     liveHref: '/lab/raft',
-    liveLabel: 'Crash Nodes →',
+    liveLabel: 'Open Simulator →',
   },
   {
     slug: 'crdt-editor',
     category: 'systems',
-    hue: 'rose',
     area: 'Real-Time Collaboration',
+    metric: '60/60 Converge',
     title: 'CRDT Collaborative Editor',
-    desc: 'Serverless Google-Docs-style live text collaboration powered by an RGA CRDT with Lamport IDs, tombstones, and out-of-order convergence.',
-    flow: ['Edit', 'Lamport ID', 'Broadcast', 'RGA merge'],
-    proof: '60 / 60',
-    proofLabel: 'random offline sessions converge',
+    summary:
+      'A serverless collaborative text editor powered by an RGA CRDT with Lamport identifiers and tombstones, guaranteeing identical convergence across browser tabs even after offline, reordered edits.',
+    flow: ['Keystroke', 'Lamport ID', 'Broadcast', 'RGA merge'],
     stack: 'JavaScript · RGA CRDT · BroadcastChannel',
     liveHref: '/lab/crdt-editor',
-    liveLabel: 'Edit Live →',
+    liveLabel: 'Open Editor →',
   },
 ];
 
-function formatShortDate(iso) {
+const PRINCIPLES = [
+  {
+    num: '01',
+    title: 'Build the system to prove the system.',
+    body: 'Strong quality engineering requires thinking like both a builder and an adversary. When a workflow spans a user interface, multiple microservices, and an Oracle database, a successful HTTP status code is only the starting point — confidence comes from verifying contracts, business rules, and persisted state together.',
+  },
+  {
+    num: '02',
+    title: 'Determinism for APIs, grounding for LLMs.',
+    body: 'Conventional software earns trust through schema validation, deterministic assertions, and reproducible CI/CD runs. AI-assisted and agentic workflows require a parallel discipline: trace observability, citation verification against source evidence, and explicit abstention checks when context is insufficient.',
+  },
+  {
+    num: '03',
+    title: 'Anchor automation to production reality.',
+    body: 'Hand-maintained scripts quickly drift from real usage. Transforming ELK request logs and captured browser HAR journeys into repeatable, parameterized API suites keeps regression coverage aligned with actual customer and partner traffic.',
+  },
+];
+
+function formatDateLabel(iso) {
   try {
     return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
-      month: 'short',
+      month: 'long',
       day: 'numeric',
       year: 'numeric',
       timeZone: 'UTC',
@@ -209,23 +275,13 @@ function formatShortDate(iso) {
   }
 }
 
-function FlowStrip({ nodes }) {
-  return (
-    <ol className="gx-flow" aria-label="Architecture flow">
-      {nodes.map((node, index) => (
-        <li key={node}>
-          <span>{node}</span>
-          {index < nodes.length - 1 ? <b aria-hidden="true">→</b> : null}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-export default function HomeExperience({ featuredPosts, person, timeline, skills }) {
-  const rootRef = useRef(null);
-  const canvasRef = useRef(null);
-
+export default function HomeExperience({
+  featuredPosts,
+  person,
+  timeline,
+  skills,
+  certificates,
+}) {
   const [archId, setArchId] = useState('enterprise');
   const [projectFilter, setProjectFilter] = useState('all');
   const [skillFilter, setSkillFilter] = useState('All');
@@ -236,7 +292,7 @@ export default function HomeExperience({ featuredPosts, person, timeline, skills
   );
 
   const visibleProjects = useMemo(
-    () => (projectFilter === 'all' ? SHOWCASE_PROJECTS : SHOWCASE_PROJECTS.filter((p) => p.category === projectFilter)),
+    () => (projectFilter === 'all' ? PROJECTS : PROJECTS.filter((p) => p.category === projectFilter)),
     [projectFilter]
   );
 
@@ -247,164 +303,118 @@ export default function HomeExperience({ featuredPosts, person, timeline, skills
     [skillFilter, skills]
   );
 
-  const workTimeline = useMemo(() => timeline.filter((t) => !t.title.startsWith('B.E.')), [timeline]);
-  const educationEntry = useMemo(() => timeline.find((t) => t.title.startsWith('B.E.')), [timeline]);
+  const workHistory = useMemo(
+    () => timeline.filter((entry) => !entry.title.startsWith('B.E.')),
+    [timeline]
+  );
 
-  // Subtle interactive constellation field + pointer spotlight
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const host = rootRef.current;
-    if (!canvas || !host) return undefined;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return undefined;
-
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const resolveDark = () => {
-      const t = document.documentElement.dataset.theme;
-      if (t === 'dark') return true;
-      if (t === 'light') return false;
-      return window.matchMedia('(prefers-color-scheme: dark)').matches;
-    };
-
-    let isDark = resolveDark();
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = Math.min(window.innerHeight * 1.15, 1000));
-    let pointerX = width * 0.65;
-    let pointerY = height * 0.35;
-    let raf = 0;
-
-    const nodes = Array.from({ length: 46 }, (_, i) => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.28,
-      vy: (Math.random() - 0.5) * 0.28,
-      r: 1.4 + (i % 3) * 0.7,
-    }));
-
-    const onResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = Math.min(window.innerHeight * 1.15, 1000);
-    };
-
-    const onMove = (e) => {
-      pointerX = e.clientX;
-      pointerY = e.clientY;
-      host.style.setProperty('--mx', `${e.clientX}px`);
-      host.style.setProperty('--my', `${e.clientY}px`);
-    };
-
-    const observer = new MutationObserver(() => {
-      isDark = resolveDark();
-    });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-    const tick = () => {
-      ctx.clearRect(0, 0, width, height);
-      const dotColor = isDark ? 'rgba(96, 165, 250, 0.55)' : 'rgba(37, 99, 235, 0.32)';
-      const lineBase = isDark ? [125, 211, 252] : [37, 99, 235];
-
-      for (const n of nodes) {
-        if (!reduced) {
-          n.x += n.vx;
-          n.y += n.vy;
-          if (n.x < 0 || n.x > width) n.vx *= -1;
-          if (n.y < 0 || n.y > height) n.vy *= -1;
-        }
-      }
-
-      for (let i = 0; i < nodes.length; i += 1) {
-        const a = nodes[i];
-        const distPointer = Math.hypot(a.x - pointerX, a.y - pointerY);
-        if (distPointer < 190) {
-          const alpha = (1 - distPointer / 190) * (isDark ? 0.24 : 0.14);
-          ctx.strokeStyle = `rgba(${lineBase[0]}, ${lineBase[1]}, ${lineBase[2]}, ${alpha.toFixed(3)})`;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(pointerX, pointerY);
-          ctx.stroke();
-        }
-        for (let j = i + 1; j < nodes.length; j += 1) {
-          const b = nodes[j];
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d < 135) {
-            const alpha = (1 - d / 135) * (isDark ? 0.14 : 0.08);
-            ctx.strokeStyle = `rgba(${lineBase[0]}, ${lineBase[1]}, ${lineBase[2]}, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 0.8;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.stroke();
-          }
-        }
-        ctx.fillStyle = dotColor;
-        ctx.beginPath();
-        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      if (!reduced) raf = window.requestAnimationFrame(tick);
-    };
-
-    window.addEventListener('resize', onResize);
-    window.addEventListener('mousemove', onMove, { passive: true });
-    raf = window.requestAnimationFrame(tick);
-
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('mousemove', onMove);
-      observer.disconnect();
-    };
-  }, []);
+  const educationEntry = useMemo(
+    () => timeline.find((entry) => entry.title.startsWith('B.E.')),
+    [timeline]
+  );
 
   return (
-    <main id="main" ref={rootRef} className="gx-home">
-      <div className="gx-spotlight" aria-hidden="true" />
-      <canvas ref={canvasRef} className="gx-canvas" aria-hidden="true" />
-
+    <main id="main" className="gx-home">
       <div className="gx-shell">
-        {/* HERO */}
-        <header className="gx-hero">
-          <div className="gx-hero-copy">
-            <p className="gx-status">
-              <span className="gx-status-dot" aria-hidden="true" />
-              PUNE, INDIA · SDET @ BAJAJ FINSERV HEALTH · 200+ MICROSERVICES
-            </p>
-
-            <h1 className="gx-display">
-              Prove the system.
-              <br />
-              <span className="gx-gradient-text">Ship without fear.</span>
-            </h1>
-
-            <p className="gx-identity">
-              <strong>{person.name}</strong> — {person.role}
-            </p>
-
-            <p className="gx-summary">
-              SDET with full-stack development and test automation experience across enterprise insurance systems.
-              I build reusable frontend, backend and database test frameworks, self-healing Playwright automation,
-              and multi-agent AI evaluation workflows.
-            </p>
-
-            <div className="gx-cta-row">
-              <a href="#work" className="gx-btn gx-btn-primary">Explore Work ↓</a>
-              <Link href="/port" className="gx-btn gx-btn-accent">AI-Cortex Studio →</Link>
-              <button type="button" className="gx-btn gx-btn-ghost" onClick={openAssistant}>
-                Ask My Portfolio <kbd>⌘K</kbd>
-              </button>
-              <a href={person.resume} className="gx-btn gx-btn-ghost" download>
-                Download Résumé ↓
-              </a>
-            </div>
+        {/* FORMAL EXECUTIVE HEADER */}
+        <header className="gx-hero" id="overview">
+          <div className="gx-hero-eyebrow">
+            <span className="gx-status-dot" aria-hidden="true" />
+            <span>{person.role} · {person.city}, {person.country}</span>
           </div>
 
-          {/* Interactive 3-Mode Live System Architecture Console */}
-          <aside className="gx-console" aria-label="Interactive system architecture preview">
-            <div className="gx-console-top">
-              <div className="gx-console-tabs" role="tablist" aria-label="Architecture mode">
+          <h1 className="gx-title">{person.name}</h1>
+
+          <p className="gx-subtitle">
+            Enterprise Test Automation, Full-Stack Quality Engineering &amp; AI Evaluation Systems
+          </p>
+
+          <p className="gx-opening">
+            I am a Software Development Engineer in Test (SDET) with full-stack development and test
+            automation experience across enterprise health-insurance systems. I design and maintain
+            reusable frontend, backend, and database validation frameworks that safeguard
+            business-critical workflows across more than 200 microservices and 2,000 APIs, while
+            advancing AI-assisted quality engineering through self-healing Playwright automation and
+            multi-agent evaluation workflows.
+          </p>
+
+          <dl className="gx-credentials">
+            <div>
+              <dt>Current Role</dt>
+              <dd>Associate SDET, Bajaj Finserv Health Limited (Mar 2025 – Present)</dd>
+            </div>
+            <div>
+              <dt>Education</dt>
+              <dd>B.E. Computer Engineering, PCCOER Pune (CGPA: 8.96/10)</dd>
+            </div>
+            <div>
+              <dt>Direct Contact</dt>
+              <dd>
+                <a href={`mailto:${person.email}`}>{person.email}</a>
+                {' · '}
+                <a href={`tel:${person.phone.replace(/\s+/g, '')}`}>{person.phone}</a>
+              </dd>
+            </div>
+          </dl>
+
+          <div className="gx-actions">
+            <a href={person.resume} className="gx-btn gx-btn-primary" download>
+              Download Résumé (PDF)
+            </a>
+            <a href="#projects" className="gx-btn">
+              Explore Projects
+            </a>
+            <Link href="/port" className="gx-btn gx-btn-accent">
+              AI-Cortex Studio
+            </Link>
+            <button type="button" className="gx-btn" onClick={openAssistant}>
+              Ask My Portfolio <kbd>⌘K</kbd>
+            </button>
+            <a
+              href={person.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="gx-btn"
+            >
+              GitHub ↗
+            </a>
+          </div>
+
+          {/* 4-COLUMN KEY METRICS STRIP */}
+          <div className="gx-metrics" aria-label="Enterprise engineering metrics">
+            {IMPACT_METRICS.map((item) => (
+              <div className="gx-metric" key={item.label}>
+                <strong>{item.value}</strong>
+                <span className="gx-metric-label">{item.label}</span>
+                <span className="gx-metric-detail">{item.detail}</span>
+              </div>
+            ))}
+          </div>
+        </header>
+
+        {/* SEQUENTIAL SECTION JUMP BAR */}
+        <nav className="gx-jumpbar" aria-label="Page sections">
+          {SECTION_LINKS.map((item) => (
+            <a key={item.href} href={item.href}>
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        {/* 01 / CORE SYSTEM ARCHITECTURE */}
+        <section id="architecture" className="gx-section" aria-labelledby="arch-heading">
+          <div className="gx-section-head">
+            <p className="gx-sec-index">01 / Core System Architecture</p>
+            <h2 id="arch-heading">Structured Blueprints of Systems I Build and Verify</h2>
+            <p className="gx-sec-desc">
+              Select a blueprint below to inspect the sequential flow across enterprise API testing,
+              multi-agent orchestration, and grounded retrieval evaluation.
+            </p>
+          </div>
+
+          <div className="gx-arch-panel">
+            <div className="gx-arch-bar">
+              <div className="gx-tablist" role="tablist" aria-label="Architecture blueprints">
                 {ARCH_MODES.map((mode) => (
                   <button
                     key={mode.id}
@@ -418,266 +428,154 @@ export default function HomeExperience({ featuredPosts, person, timeline, skills
                   </button>
                 ))}
               </div>
-              <span className="gx-live-badge">{activeArch.status}</span>
+              <span className="gx-status-badge">{activeArch.status}</span>
             </div>
 
-            <div className="gx-console-body" role="tabpanel">
-              <p className="gx-kicker">{activeArch.kicker}</p>
-              <h2 className="gx-console-title">{activeArch.title}</h2>
+            <div className="gx-arch-body" role="tabpanel">
+              <p className="gx-small-kicker">{activeArch.kicker}</p>
+              <h3>{activeArch.title}</h3>
 
-              <svg
-                className="gx-schematic"
-                viewBox="0 0 420 128"
-                role="img"
-                aria-label={`${activeArch.title} signal flow`}
-              >
-                <defs>
-                  <linearGradient id="gxSignalGrad" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#3b82f6" />
-                    <stop offset="50%" stopColor="#8b5cf6" />
-                    <stop offset="100%" stopColor="#10b981" />
-                  </linearGradient>
-                </defs>
-                {/* Connecting paths */}
-                <path
-                  d="M 52 54 C 95 54, 108 54, 152 54 C 195 54, 212 54, 258 54 C 300 54, 318 54, 368 54"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeOpacity="0.16"
-                  strokeWidth="2"
-                />
-                <path
-                  className="gx-signal-line"
-                  d="M 52 54 L 368 54"
-                  fill="none"
-                  stroke="url(#gxSignalGrad)"
-                  strokeWidth="2.4"
-                  strokeDasharray="10 12"
-                />
-                {activeArch.nodes.map((node, i) => {
-                  const x = 52 + i * 105;
-                  return (
-                    <g key={node.label}>
-                      <circle cx={x} cy="54" r="18" fill={node.color} fillOpacity="0.14" />
-                      <circle cx={x} cy="54" r="8" fill={node.color} />
-                      <text x={x} y="92" textAnchor="middle" className="gx-svg-label">
-                        {node.label}
-                      </text>
-                      <text x={x} y="109" textAnchor="middle" className="gx-svg-sub">
-                        {node.sub}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+              <ol className="gx-stage-grid" aria-label="Sequential architecture stages">
+                {activeArch.stages.map((stage) => (
+                  <li className="gx-stage" key={stage.num}>
+                    <span className="gx-stage-num">STAGE {stage.num}</span>
+                    <strong>{stage.title}</strong>
+                    <p>{stage.sub}</p>
+                  </li>
+                ))}
+              </ol>
 
-              <p className="gx-console-desc">{activeArch.summary}</p>
+              <p className="gx-arch-summary">{activeArch.summary}</p>
 
-              <div className="gx-console-metrics">
-                {activeArch.metrics.map(([k, v]) => (
-                  <div key={k}>
-                    <span>{k}</span>
-                    <strong>{v}</strong>
+              <dl className="gx-spec-row">
+                {activeArch.specs.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
 
-              <div className="gx-console-foot">
+              <div className="gx-arch-foot">
                 <Link href={activeArch.href} className="gx-link">
                   {activeArch.hrefLabel}
                 </Link>
               </div>
             </div>
-          </aside>
-        </header>
-
-        {/* SECTION 01: SCALE PROOF */}
-        <section className="gx-section" aria-labelledby="impact-heading">
-          <div className="gx-sec-head">
-            <div>
-              <p className="gx-kicker">01 / ENTERPRISE SCALE</p>
-              <h2 id="impact-heading">Proof measured in systems, not slogans.</h2>
-            </div>
-            <p className="gx-sec-note">Bajaj Finserv Health Limited · Insurance claims, pre-auth &amp; partner integrations</p>
-          </div>
-
-          <div className="gx-metrics-grid">
-            {IMPACT_STATS.map((stat) => (
-              <div className="gx-metric-card" key={stat.label}>
-                <strong>{stat.value}</strong>
-                <span className="gx-metric-title">{stat.label}</span>
-                <span className="gx-metric-sub">{stat.sub}</span>
-              </div>
-            ))}
           </div>
         </section>
 
-        {/* SECTION 02: FOR READERS & THINKERS */}
-        <section className="gx-section" aria-labelledby="principles-heading">
-          <div className="gx-sec-head">
-            <div>
-              <p className="gx-kicker">02 / ENGINEERING PHILOSOPHY</p>
-              <h2 id="principles-heading">Built for readers and thinkers.</h2>
-            </div>
-            <p className="gx-sec-note">How I reason about software quality, reliability &amp; AI systems</p>
+        {/* 02 / PROFESSIONAL EXPERIENCE */}
+        <section id="experience" className="gx-section" aria-labelledby="exp-heading">
+          <div className="gx-section-head">
+            <p className="gx-sec-index">02 / Professional Experience</p>
+            <h2 id="exp-heading">Chronological Career Summary</h2>
+            <p className="gx-sec-desc">
+              Enterprise insurance test automation, microservice log-to-test tooling, and backend API development.
+            </p>
           </div>
 
-          <div className="gx-principles-grid">
-            {PRINCIPLES.map((item) => (
-              <article className="gx-principle" key={item.num}>
-                <div className="gx-principle-top">
-                  <span className="gx-pnum">{item.num}</span>
-                  <span className="gx-ptag">{item.tag}</span>
+          <div className="gx-exp-list">
+            {workHistory.map((role, index) => (
+              <article className={`gx-exp-card ${index === 0 ? 'is-current' : ''}`} key={`${role.title}-${role.when}`}>
+                <div className="gx-exp-head">
+                  <div>
+                    <div className="gx-exp-title-row">
+                      <h3>{role.title}</h3>
+                      {index === 0 ? <span className="gx-current-pill">Current</span> : null}
+                    </div>
+                    <p className="gx-exp-org">{role.where}</p>
+                  </div>
+                  <time className="gx-exp-time">{role.when}</time>
                 </div>
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
+                <ul className="gx-bullets">
+                  {role.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
               </article>
             ))}
           </div>
         </section>
 
-        {/* SECTION 03: FLAGSHIP BENTO SHOWCASE */}
-        <section id="work" className="gx-section" aria-labelledby="work-heading">
-          <div className="gx-sec-head gx-sec-head-wrap">
+        {/* 03 / SELECTED ENGINEERING PROJECTS */}
+        <section id="projects" className="gx-section" aria-labelledby="proj-heading">
+          <div className="gx-section-head gx-section-head-split">
             <div>
-              <p className="gx-kicker">03 / FLAGSHIP ENGINEERING</p>
-              <h2 id="work-heading">Systems built &amp; verified end to end.</h2>
+              <p className="gx-sec-index">03 / Selected Engineering Projects</p>
+              <h2 id="proj-heading">Flagship Systems &amp; Interactive Implementations</h2>
+              <p className="gx-sec-desc">
+                Filter projects by focus area. Each card links to its detailed write-up and live demo.
+              </p>
             </div>
-            <div className="gx-filter-row" role="group" aria-label="Filter projects">
-              {SHOWCASE_FILTERS.map((f) => (
+            <div className="gx-filters" role="group" aria-label="Filter projects by category">
+              {PROJECT_FILTERS.map((filter) => (
                 <button
-                  key={f.key}
+                  key={filter.key}
                   type="button"
-                  className={`gx-pill-btn ${projectFilter === f.key ? 'is-active' : ''}`}
-                  onClick={() => setProjectFilter(f.key)}
+                  className={`gx-filter-btn ${projectFilter === filter.key ? 'is-active' : ''}`}
+                  onClick={() => setProjectFilter(filter.key)}
                 >
-                  {f.label}
+                  {filter.label}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="gx-bento">
+          <div className="gx-project-grid">
             {visibleProjects.map((project) => (
-              <article className={`gx-card gx-hue-${project.hue}`} key={project.slug}>
-                <div className="gx-card-top">
-                  <span className="gx-kicker gx-kicker-tight">{project.area}</span>
-                  <span className="gx-proof-chip">{project.proof}</span>
+              <article className="gx-proj-card" key={project.slug}>
+                <div className="gx-proj-top">
+                  <span className="gx-small-kicker">{project.area}</span>
+                  <span className="gx-metric-pill">{project.metric}</span>
                 </div>
                 <h3>{project.title}</h3>
-                <p className="gx-card-desc">{project.desc}</p>
-                <FlowStrip nodes={project.flow} />
-                <p className="gx-proof-caption">{project.proofLabel}</p>
-                <div className="gx-card-foot">
-                  <span className="gx-stack">{project.stack}</span>
-                  <div className="gx-card-links">
-                    <Link href={`/projects/${project.slug}`} className="gx-link">Details</Link>
-                    <Link href={project.liveHref} className="gx-link gx-link-strong">{project.liveLabel}</Link>
+                <p className="gx-proj-summary">{project.summary}</p>
+                <ol className="gx-chip-flow" aria-label="Workflow">
+                  {project.flow.map((step, i) => (
+                    <li key={step}>
+                      <span>{step}</span>
+                      {i < project.flow.length - 1 ? <b aria-hidden="true">→</b> : null}
+                    </li>
+                  ))}
+                </ol>
+                <div className="gx-proj-foot">
+                  <span className="gx-proj-stack">{project.stack}</span>
+                  <div className="gx-proj-links">
+                    <Link href={`/projects/${project.slug}`} className="gx-link">
+                      Case Study
+                    </Link>
+                    <Link href={project.liveHref} className="gx-link">
+                      {project.liveLabel}
+                    </Link>
                   </div>
                 </div>
               </article>
             ))}
           </div>
 
-          <div className="gx-inline-cta">
-            <Link href="/projects" className="gx-link">View all projects &amp; architectures →</Link>
-            <Link href="/lab" className="gx-link">Explore 20+ interactive labs &amp; games →</Link>
+          <div className="gx-more-row">
+            <Link href="/projects" className="gx-link">View All Projects →</Link>
+            <Link href="/lab" className="gx-link">Explore Interactive Lab &amp; Games →</Link>
           </div>
         </section>
 
-        {/* SECTION 04: FOR READERS — ESSAYS */}
-        <section className="gx-section" aria-labelledby="writing-heading">
-          <div className="gx-sec-head">
+        {/* 04 / TECHNICAL SKILLS MATRIX */}
+        <section id="skills" className="gx-section" aria-labelledby="skills-heading">
+          <div className="gx-section-head gx-section-head-split">
             <div>
-              <p className="gx-kicker">04 / FOR READERS</p>
-              <h2 id="writing-heading">Essays &amp; engineering notes.</h2>
+              <p className="gx-sec-index">04 / Technical Skills Matrix</p>
+              <h2 id="skills-heading">Tools, Languages &amp; Engineering Domains</h2>
+              <p className="gx-sec-desc">
+                Organized cleanly according to my résumé across QA, backend engineering, databases, and AI systems.
+              </p>
             </div>
-            <Link href="/writing" className="gx-link">All writing →</Link>
-          </div>
-
-          <div className="gx-essays">
-            {featuredPosts.map((post) => (
-              <Link href={`/blog/${post.slug}`} className="gx-essay" key={post.slug}>
-                <div className="gx-essay-meta">
-                  <time dateTime={post.date}>{formatShortDate(post.date)}</time>
-                  <span>·</span>
-                  <span>{post.readingMinutes} min read</span>
-                </div>
-                <h3>{post.title}</h3>
-                <p>{post.summary}</p>
-                <div className="gx-essay-tags">
-                  {(post.tags || []).slice(0, 3).map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* SECTION 05: EXPERIENCE & EDUCATION */}
-        <section className="gx-section" aria-labelledby="exp-heading">
-          <div className="gx-sec-head">
-            <div>
-              <p className="gx-kicker">05 / CAREER &amp; EDUCATION</p>
-              <h2 id="exp-heading">The path so far.</h2>
-            </div>
-            <Link href="/about" className="gx-link">Full résumé view →</Link>
-          </div>
-
-          <div className="gx-exp-layout">
-            <ol className="gx-timeline">
-              {workTimeline.map((entry, idx) => (
-                <li key={`${entry.title}-${entry.when}`} className={idx === 0 ? 'is-current' : ''}>
-                  <div className="gx-tl-meta">
-                    <time>{entry.when}</time>
-                    {idx === 0 ? <span className="gx-current-badge">CURRENT</span> : null}
-                  </div>
-                  <h3>{entry.title}</h3>
-                  <p className="gx-tl-org">{entry.where}</p>
-                  <ul>
-                    {entry.points.map((point) => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ol>
-
-            {educationEntry ? (
-              <aside className="gx-edu-card">
-                <p className="gx-kicker">EDUCATION</p>
-                <h3>{educationEntry.title}</h3>
-                <p className="gx-tl-org">{educationEntry.where}</p>
-                <div className="gx-cgpa">
-                  <strong>8.96</strong>
-                  <span>/ 10 CGPA · {educationEntry.when}</span>
-                </div>
-                <p className="gx-edu-note">
-                  Honours project: <em>Wildlife Conservation and Analysis Using Machine Learning</em> (copyright-registered).
-                </p>
-                <div className="gx-edu-links">
-                  <Link href="/projects/wildlife-conservation" className="gx-link">View honours project →</Link>
-                  <a href={person.resume} className="gx-link" download>Download full PDF résumé ↓</a>
-                </div>
-              </aside>
-            ) : null}
-          </div>
-        </section>
-
-        {/* SECTION 06: INTERACTIVE TOOLKIT */}
-        <section className="gx-section" aria-labelledby="skills-heading">
-          <div className="gx-sec-head gx-sec-head-wrap">
-            <div>
-              <p className="gx-kicker">06 / TECHNICAL TOOLKIT</p>
-              <h2 id="skills-heading">Stack built across QA, backend &amp; AI.</h2>
-            </div>
-            <div className="gx-filter-row" role="group" aria-label="Filter skills">
+            <div className="gx-filters" role="group" aria-label="Filter skills by group">
               {skillTabs.map((tab) => (
                 <button
                   key={tab}
                   type="button"
-                  className={`gx-pill-btn ${skillFilter === tab ? 'is-active' : ''}`}
+                  className={`gx-filter-btn ${skillFilter === tab ? 'is-active' : ''}`}
                   onClick={() => setSkillFilter(tab)}
                 >
                   {tab}
@@ -690,48 +588,152 @@ export default function HomeExperience({ featuredPosts, person, timeline, skills
             {visibleSkills.map((group) => (
               <div className="gx-skill-card" key={group.group}>
                 <h3>{group.group}</h3>
-                <div className="gx-chip-wrap">
+                <ul className="gx-tag-list">
                   {group.items.map((item) => (
-                    <span className="gx-skill-chip" key={item}>
-                      {item}
-                    </span>
+                    <li key={item}>{item}</li>
                   ))}
-                </div>
+                </ul>
               </div>
             ))}
           </div>
         </section>
 
-        {/* SECTION 07: CONTACT & PORTALS */}
-        <section className="gx-contact" id="contact" aria-labelledby="contact-heading">
-          <p className="gx-kicker">07 / CONNECT</p>
-          <h2 id="contact-heading">Let’s build reliable software together.</h2>
-          <p className="gx-contact-sub">
-            Open to SDET, AI evaluation, multi-agent QA, and backend automation conversations.
-          </p>
-
-          <div className="gx-contact-actions">
-            <a href={`mailto:${person.email}`} className="gx-btn gx-btn-primary">
-              {person.email} ↗
-            </a>
-            <CopyEmail email={person.email} className="gx-btn gx-btn-ghost">
-              Copy Email
-            </CopyEmail>
-            <a href={`tel:${person.phone.replace(/\s+/g, '')}`} className="gx-btn gx-btn-ghost">
-              {person.phone}
-            </a>
-            <a href={person.github} target="_blank" rel="noopener noreferrer" className="gx-btn gx-btn-ghost">
-              GitHub ↗
-            </a>
+        {/* 05 / ENGINEERING PRINCIPLES */}
+        <section id="principles" className="gx-section" aria-labelledby="prin-heading">
+          <div className="gx-section-head">
+            <p className="gx-sec-index">05 / Engineering Principles</p>
+            <h2 id="prin-heading">For Readers &amp; Thinkers</h2>
+            <p className="gx-sec-desc">
+              Three guiding perspectives that shape how I design automation frameworks and evaluate intelligent systems.
+            </p>
           </div>
 
-          <div className="gx-portal-links">
-            <Link href="/port">Antigravity Studio</Link>
+          <div className="gx-principles">
+            {PRINCIPLES.map((item) => (
+              <article className="gx-principle-card" key={item.num}>
+                <span className="gx-prin-num">{item.num}</span>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 06 / SELECTED WRITING */}
+        <section id="writing" className="gx-section" aria-labelledby="write-heading">
+          <div className="gx-section-head gx-section-head-split">
+            <div>
+              <p className="gx-sec-index">06 / Selected Writing</p>
+              <h2 id="write-heading">Essays &amp; Engineering Notes</h2>
+              <p className="gx-sec-desc">
+                Practical essays on LLM evaluation, agent orchestration, API architecture, and software reliability.
+              </p>
+            </div>
+            <Link href="/writing" className="gx-link">Read All Essays →</Link>
+          </div>
+
+          <div className="gx-writing-grid">
+            {featuredPosts.map((post) => (
+              <Link href={`/blog/${post.slug}`} className="gx-post-card" key={post.slug}>
+                <div className="gx-post-meta">
+                  <time dateTime={post.date}>{formatDateLabel(post.date)}</time>
+                  <span>·</span>
+                  <span>{post.readingMinutes} min read</span>
+                </div>
+                <h3>{post.title}</h3>
+                <p>{post.summary}</p>
+                <div className="gx-post-tags">
+                  {(post.tags || []).slice(0, 3).map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* 07 / EDUCATION & CERTIFICATIONS */}
+        <section id="education" className="gx-section" aria-labelledby="edu-heading">
+          <div className="gx-section-head">
+            <p className="gx-sec-index">07 / Education &amp; Credentials</p>
+            <h2 id="edu-heading">Academic Foundation &amp; Certifications</h2>
+          </div>
+
+          <div className="gx-edu-grid">
+            {educationEntry ? (
+              <article className="gx-edu-card">
+                <span className="gx-small-kicker">Academic Degree · {educationEntry.when}</span>
+                <h3>{educationEntry.title}</h3>
+                <p className="gx-exp-org">{educationEntry.where}</p>
+                <div className="gx-cgpa-box">
+                  <strong>8.96 / 10</strong>
+                  <span>Cumulative Grade Point Average (CGPA)</span>
+                </div>
+                <p className="gx-edu-copy">
+                  Honours Project: <em>Wildlife Conservation and Analysis Using Machine Learning</em>{' '}
+                  (copyright-registered computer vision pipeline built with YOLOv5 and Inception V3).
+                </p>
+                <Link href="/projects/wildlife-conservation" className="gx-link">
+                  View Honours Project →
+                </Link>
+              </article>
+            ) : null}
+
+            <article className="gx-edu-card">
+              <span className="gx-small-kicker">Certifications &amp; Registrations</span>
+              <h3>Continuous Learning</h3>
+              <ul className="gx-bullets">
+                {certificates.map((cert) => (
+                  <li key={cert}>{cert}</li>
+                ))}
+              </ul>
+              <a href={person.resume} className="gx-link" download>
+                Download Complete Résumé (PDF) ↓
+              </a>
+            </article>
+          </div>
+        </section>
+
+        {/* 08 / CONTACT & DIRECTORY */}
+        <section id="contact" className="gx-contact" aria-labelledby="contact-heading">
+          <div className="gx-contact-box">
+            <div>
+              <p className="gx-sec-index">08 / Contact</p>
+              <h2 id="contact-heading">Professional Inquiries</h2>
+              <p className="gx-contact-copy">
+                I welcome discussions regarding Software Development Engineer in Test (SDET),
+                full-stack test automation, AI evaluation, and multi-agent QA engineering roles.
+              </p>
+            </div>
+
+            <div className="gx-contact-actions">
+              <a href={`mailto:${person.email}`} className="gx-btn gx-btn-primary">
+                {person.email}
+              </a>
+              <CopyEmail email={person.email} className="gx-btn">
+                Copy Email
+              </CopyEmail>
+              <a href={`tel:${person.phone.replace(/\s+/g, '')}`} className="gx-btn">
+                {person.phone}
+              </a>
+              <a
+                href={person.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="gx-btn"
+              >
+                GitHub ↗
+              </a>
+            </div>
+          </div>
+
+          <div className="gx-directory" aria-label="Site directory">
+            <Link href="/port">AI-Cortex Studio</Link>
             <Link href="/lab">Interactive Lab</Link>
             <Link href="/projects">All Projects</Link>
-            <Link href="/writing">Essays</Link>
+            <Link href="/writing">Writing</Link>
             <Link href="/ask">Ask My Portfolio</Link>
-            <Link href="/about">About &amp; Timeline</Link>
+            <Link href="/about">About</Link>
           </div>
         </section>
       </div>
