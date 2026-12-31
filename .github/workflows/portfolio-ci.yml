@@ -36,6 +36,9 @@ jobs:
       # questions the site has no answer to, tighten them and the questions it
       # offers on its own empty state refuse. Neither failure shows up in a
       # build, so both run before it.
+      - name: Types
+        run: npm run typecheck
+
       - name: Engines, grounding and refusal
         run: npm test
 
