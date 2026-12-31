@@ -549,6 +549,7 @@
 
 .flow li {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   font-size: 15px;
   font-weight: 500;
@@ -563,7 +564,6 @@
   border-radius: 12px;
   background: var(--bg-elev);
   font-weight: 500;
-  white-space: nowrap;
 }
 
 .flow b small {
@@ -575,6 +575,7 @@
 
 .flow li + li::before {
   content: '';
+  flex-shrink: 0;
   display: block;
   width: 22px;
   height: 1.5px;

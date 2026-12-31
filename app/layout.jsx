@@ -109,7 +109,7 @@ const personLd = {
       address: { '@type': 'PostalAddress', addressLocality: PERSON.city, addressCountry: 'IN' },
       alumniOf: { '@type': 'CollegeOrUniversity', name: 'PCCOER, Pune' },
       sameAs: [PERSON.github],
-      knowsAbout: ['LLM inference', 'PyTorch', 'Machine learning', 'API test automation', 'Rest-Assured', 'TestNG', 'Java', 'Node.js', 'NestJS', 'Oracle SQL', 'LLM testing', 'Retrieval-augmented generation'],
+      knowsAbout: ['LLM inference', 'PyTorch', 'Machine learning', 'API test automation', 'Rest-Assured', 'Java', 'Spring Boot', 'FastAPI', 'Node.js', 'NestJS', 'Oracle SQL', 'LLM testing', 'Retrieval-augmented generation'],
     },
     {
       '@type': 'WebSite',
