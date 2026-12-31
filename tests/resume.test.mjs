@@ -28,6 +28,7 @@ test('old facts are gone from every place that repeats them', () => {
     buildCorpus().filter((d) => d.source === 'Résumé'),
     readFileSync(new URL('../components/HomeExperience.jsx', import.meta.url), 'utf8'),
     readFileSync(new URL('../app/about/page.jsx', import.meta.url), 'utf8'),
+    readFileSync(new URL('../components/port/AntigravityPort.jsx', import.meta.url), 'utf8'),
   ]);
   for (const old of ['Mar 2025', 'Associate', 'Health Limited', 'B.E. Computer Engineering', 'partner integration regression', 'TestNG', 'Kafka', 'Selenium']) {
     assert.ok(!facts.includes(old), `"${old}" is not on the résumé`);

@@ -425,8 +425,8 @@ export default function AntigravityPort() {
           <span className="port-label">ANTIGRAVITY // VERSION_2026</span>
           <RevealHeading as="h1" text="EXPERIENCE_GAURAV_PORTFOLIO." blink={!cursorDone} />
           <p className="port-lead">
-            SDET building test automation for insurance systems, along with RAG evaluation and
-            multi-agent QA tools.
+            AI Engineer and SDET building test automation for insurance systems, along with RAG
+            evaluation and AI agents for testing.
           </p>
           <div className="port-btn-row">
             <a href="#core-systems" className="port-btn">INITIALIZE_VIEW</a>
@@ -483,8 +483,8 @@ export default function AntigravityPort() {
               <span className="port-label port-label-tight">MODULE_02</span>
               <h3>API_AUTOMATION</h3>
               <p>
-                Java 17, TestNG and REST Assured frameworks across 200+ microservices and 2,000+ APIs,
-                with 190+ partner integration regression cases.
+                One reusable Java 17, Rest-Assured and Playwright test framework for health-insurance
+                claims: 190+ full journeys across 200+ microservices and 2,000+ APIs.
               </p>
               <Link href="/projects/claims-api-test-framework" className="port-card-cta">
                 VIEW_PROJECT &rarr;
