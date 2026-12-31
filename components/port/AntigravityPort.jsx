@@ -4,14 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AGENT_ROLES,
+  DEFAULT_TOPIC,
   MAX_MESSAGES,
-  buildNextPrompt,
+  acceptedNotes,
   clampMessageLimit,
+  createSession,
   exportTranscriptMarkdown,
-  generateAutonomousMessage,
-  getPhaseForStep,
+  formatMs,
   getRoleForStep,
-  runOllamaStep,
+  ollamaModel as createOllamaModel,
+  openAiModel,
+  runStep,
 } from './agentEngine';
 
 const TECH_BADGES = [
@@ -22,7 +25,7 @@ const TECH_BADGES = [
   { name: 'Docker', short: 'DK' },
   { name: 'Cloudflare', short: 'CF' },
   { name: 'RAG / LLM', short: 'AI' },
-  { name: 'Kubernetes', short: 'K8' },
+  { name: 'Playwright', short: 'PW' },
 ];
 
 function RevealHeading({ as: Tag = 'h2', text, className = '', blink = false }) {
@@ -64,20 +67,23 @@ export default function AntigravityPort() {
   const feedRef = useRef(null);
   const studioRef = useRef(null);
 
-  const runningRef = useRef(false);
-  const pausedRef = useRef(false);
+  /* Bumped by start, pause, resume and reset. A loop stops as soon as the
+     number it was started with is no longer current, so an old loop that is
+     still waiting on a model can never write into a newer run. */
+  const runIdRef = useRef(0);
+  const sessionRef = useRef(null);
+  const modelRef = useRef(null);
   const messagesRef = useRef([]);
   const cancelSleepRef = useRef(null);
   const abortRef = useRef(null);
   const startedAtRef = useRef(0);
   const elapsedBeforePauseRef = useRef(0);
-  const ollamaFallbackRef = useRef(false);
 
   const [visibleSections, setVisibleSections] = useState({ hero: true });
   const [cursorDone, setCursorDone] = useState(false);
 
-  const [topic, setTopic] = useState('Autonomous multi-agent RAG orchestrator with real-time decision engine');
-  const [engineMode, setEngineMode] = useState('AUTONOMOUS_ENGINE');
+  const [topic, setTopic] = useState(DEFAULT_TOPIC);
+  const [engineMode, setEngineMode] = useState('IN_BROWSER');
   const [targetLimit, setTargetLimit] = useState(MAX_MESSAGES);
   const [targetLimitInput, setTargetLimitInput] = useState(String(MAX_MESSAGES));
   const [speedMs, setSpeedMs] = useState(280);
@@ -96,6 +102,7 @@ export default function AntigravityPort() {
   const [activeRole, setActiveRole] = useState(null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [notice, setNotice] = useState('');
+  const [status, setStatus] = useState('');
 
   // Reveal hero cursor off after initial typing animation
   useEffect(() => {
@@ -233,213 +240,154 @@ export default function AntigravityPort() {
     };
   }, []);
 
-  // Auto-scroll feed when new messages arrive
+  // Follow new messages, unless the reader has scrolled up to read one
   useEffect(() => {
     const el = feedRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    const last = el.lastElementChild;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (distance < (last?.offsetHeight || 0) + 80) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
-  const cancelPendingSleep = useCallback(() => {
-    if (cancelSleepRef.current) {
-      cancelSleepRef.current();
-      cancelSleepRef.current = null;
-    }
+  const stopLoop = useCallback(() => {
+    runIdRef.current += 1;
+    cancelSleepRef.current?.();
+    cancelSleepRef.current = null;
+    abortRef.current?.abort();
+    abortRef.current = null;
   }, []);
 
-  // Cleanup timers on unmount
-  useEffect(() => () => {
-    runningRef.current = false;
-    cancelPendingSleep();
-    if (abortRef.current) abortRef.current.abort();
-  }, [cancelPendingSleep]);
-
-  const syncElapsed = useCallback(() => {
-    const active = runningRef.current && !pausedRef.current ? Date.now() - startedAtRef.current : 0;
-    setElapsedSec((elapsedBeforePauseRef.current + active) / 1000);
-  }, []);
+  useEffect(() => stopLoop, [stopLoop]);
 
   const probeOllama = useCallback(async () => {
     const base = ollamaUrl.trim().replace(/\/+$/, '');
     try {
-      const ctrl = new AbortController();
-      const timeout = window.setTimeout(() => ctrl.abort(), 3500);
-      const res = await fetch(`${base}/api/tags`, { signal: ctrl.signal });
-      window.clearTimeout(timeout);
+      const res = await fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(3500) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const names = (data.models || []).map((m) => m.name).filter(Boolean);
       if (!names.length) throw new Error('No models installed');
-      ollamaFallbackRef.current = false;
       setOllamaModels(names);
-      setOllamaModel(names.includes('qwen2.5:1.5b') ? 'qwen2.5:1.5b' : names[0]);
+      setOllamaModel((current) => (names.includes(current) ? current : names[0]));
       setNotice(`Connected to Ollama at ${base} (${names.length} models ready).`);
     } catch {
-      setNotice('Ollama unreachable or CORS blocked — auto-fallback to Autonomous Engine enabled. Set OLLAMA_ORIGINS=* for direct Mac Mini access.');
+      setNotice(`Could not reach Ollama at ${base}. If it is running, allow this site only: OLLAMA_ORIGINS=${window.location.origin}`);
     }
   }, [ollamaUrl]);
 
-  const executeStep = useCallback(
-    async (step, total) => {
-      const history = messagesRef.current;
-      const cleanTopic = topic.trim() || 'Autonomous multi-agent AI system';
+  const selectModel = () => {
+    if (engineMode === 'LOCAL_OLLAMA') return createOllamaModel({ baseUrl: ollamaUrl, model: ollamaModel });
+    if (engineMode === 'CUSTOM_API' && apiBaseUrl.trim()) {
+      return openAiModel({ url: apiBaseUrl, model: apiModel.trim() || 'gpt-4o-mini', apiKey });
+    }
+    return null;
+  };
 
-      if (engineMode === 'LOCAL_OLLAMA' && !ollamaFallbackRef.current) {
-        try {
-          const ctrl = new AbortController();
-          abortRef.current = ctrl;
-          return await runOllamaStep({
-            baseUrl: ollamaUrl,
-            model: ollamaModel,
-            step,
-            total,
-            topic: cleanTopic,
-            history,
-            signal: ctrl.signal,
+  const finish = (text) => {
+    runIdRef.current += 1;
+    elapsedBeforePauseRef.current += Date.now() - startedAtRef.current;
+    setElapsedSec(elapsedBeforePauseRef.current / 1000);
+    setRunning(false);
+    setPaused(false);
+    setActiveRole(null);
+    setStatus(text);
+  };
+
+  const runLoop = async (total) => {
+    const runId = runIdRef.current;
+    const isCurrent = () => runIdRef.current === runId;
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+
+    try {
+      if (!sessionRef.current) {
+        // Loaded on first start, so visitors who never run it never download it
+        const { buildCorpus } = await import('../rag/corpus');
+        if (!isCurrent()) return;
+        sessionRef.current = createSession(buildCorpus());
+      }
+
+      while (messagesRef.current.length < total) {
+        setActiveRole(getRoleForStep(messagesRef.current.length + 1));
+        const msg = await runStep({
+          session: sessionRef.current,
+          topic,
+          history: messagesRef.current,
+          model: modelRef.current,
+          signal: ctrl.signal,
+        });
+        if (!isCurrent()) return;
+        if (!msg) {
+          finish(`Finished early after ${messagesRef.current.length} messages: every source has been used.`);
+          return;
+        }
+        if (msg.modelError) {
+          modelRef.current = null;
+          setNotice(`Model unavailable (${msg.modelError}). The rest of this run quotes the passages instead.`);
+        }
+
+        messagesRef.current = [...messagesRef.current, msg];
+        setMessages(messagesRef.current);
+        setElapsedSec((elapsedBeforePauseRef.current + Date.now() - startedAtRef.current) / 1000);
+
+        if (messagesRef.current.length < total) {
+          await new Promise((resolve) => {
+            const id = window.setTimeout(resolve, speedMs);
+            cancelSleepRef.current = () => {
+              window.clearTimeout(id);
+              resolve();
+            };
           });
-        } catch (err) {
-          if (err?.name === 'AbortError' && (!runningRef.current || pausedRef.current)) throw err;
-          ollamaFallbackRef.current = true;
-          setNotice('CORS/offline — switched to Autonomous Engine; set OLLAMA_ORIGINS=* for direct browser access.');
+          if (!isCurrent()) return;
         }
       }
-
-      if (engineMode === 'CUSTOM_API' && apiBaseUrl.trim()) {
-        const started = Date.now();
-        const ctrl = new AbortController();
-        abortRef.current = ctrl;
-        const timeout = window.setTimeout(() => ctrl.abort(), 18000);
-        try {
-          const headers = { 'Content-Type': 'application/json' };
-          if (apiKey.trim()) headers.Authorization = `Bearer ${apiKey.trim()}`;
-          const role = getRoleForStep(step);
-          const prompt = buildNextPrompt({ step, total, topic: cleanTopic, history });
-          const res = await fetch(apiBaseUrl.trim(), {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              model: apiModel.trim() || 'gpt-4o-mini',
-              messages: [
-                { role: 'system', content: `You are ${role} in a 100-message autonomous agentic loop. Reply concisely in 2 sentences.` },
-                { role: 'user', content: prompt },
-              ],
-              max_tokens: 180,
-            }),
-            signal: ctrl.signal,
-          });
-          if (!res.ok) throw new Error(`API HTTP ${res.status}`);
-          const data = await res.json();
-          const text = data?.choices?.[0]?.message?.content?.trim();
-          if (!text) throw new Error('Empty API response');
-          return {
-            id: `msg-${step}-api`,
-            step,
-            role,
-            phase: getPhaseForStep(step, total),
-            prompt,
-            output: text,
-            summary: text.slice(0, 72).replace(/\s+/g, ' '),
-            ragRefs: [`api:${apiModel.trim() || 'custom'}`],
-            latencyMs: Math.max(1, Date.now() - started),
-            mode: 'custom_api',
-            timestamp: new Date().toISOString(),
-          };
-        } catch (err) {
-          if (err?.name === 'AbortError' && (!runningRef.current || pausedRef.current)) throw err;
-          setNotice(`Custom API fallback (${err?.name === 'AbortError' ? 'timeout' : err?.message || 'error'}) — continuing via Autonomous Engine.`);
-        } finally {
-          window.clearTimeout(timeout);
-        }
-      }
-
-      return generateAutonomousMessage({ step, total, topic: cleanTopic, history });
-    },
-    [apiBaseUrl, apiKey, apiModel, engineMode, ollamaModel, ollamaUrl, topic]
-  );
-
-  const runLoop = useCallback(async (overrideTotal) => {
-    const total = clampMessageLimit(overrideTotal ?? targetLimit);
-    while (runningRef.current && !pausedRef.current && messagesRef.current.length < total) {
-      const nextStep = messagesRef.current.length + 1;
-      setActiveRole(getRoleForStep(nextStep));
-      try {
-        const msg = await executeStep(nextStep, total);
-        if (!runningRef.current || pausedRef.current) break;
-        const nextList = [...messagesRef.current, msg];
-        messagesRef.current = nextList;
-        setMessages(nextList);
-        syncElapsed();
-      } catch {
-        break;
-      }
-      if (messagesRef.current.length >= total || !runningRef.current || pausedRef.current) break;
-      await new Promise((resolve) => {
-        const id = window.setTimeout(() => {
-          cancelSleepRef.current = null;
-          resolve();
-        }, speedMs);
-        cancelSleepRef.current = () => {
-          window.clearTimeout(id);
-          resolve();
-        };
-      });
+      finish(`Finished ${total} messages with ${acceptedNotes(messagesRef.current).length} accepted notes.`);
+    } catch (err) {
+      if (!isCurrent()) return;
+      finish('The run stopped because of an error.');
+      setNotice(`The run stopped: ${err?.message || 'unknown error'}. Reset and start again.`);
     }
-
-    if (messagesRef.current.length >= total) {
-      if (runningRef.current && !pausedRef.current) {
-        elapsedBeforePauseRef.current += Date.now() - startedAtRef.current;
-      }
-      runningRef.current = false;
-      pausedRef.current = false;
-      setRunning(false);
-      setPaused(false);
-      setActiveRole(null);
-      syncElapsed();
-    }
-  }, [executeStep, speedMs, syncElapsed, targetLimit]);
+  };
 
   const handleStart = () => {
     const total = clampMessageLimit(targetLimitInput, MAX_MESSAGES);
     setTargetLimit(total);
     setTargetLimitInput(String(total));
-    if (messagesRef.current.length >= total) {
-      messagesRef.current = [];
-      setMessages([]);
-      elapsedBeforePauseRef.current = 0;
-      setElapsedSec(0);
-    }
-    ollamaFallbackRef.current = false;
-    runningRef.current = true;
-    pausedRef.current = false;
+    stopLoop();
+    messagesRef.current = [];
+    elapsedBeforePauseRef.current = 0;
     startedAtRef.current = Date.now();
+    modelRef.current = selectModel();
+    setMessages([]);
+    setElapsedSec(0);
+    setNotice(engineMode === 'CUSTOM_API' && !modelRef.current
+      ? 'No endpoint URL set, so this run quotes the passages instead of calling a model.'
+      : '');
     setRunning(true);
     setPaused(false);
+    setStatus('Agent loop started.');
     runLoop(total);
   };
 
   const handlePauseToggle = () => {
-    if (!runningRef.current) return;
-    if (!pausedRef.current) {
-      pausedRef.current = true;
-      elapsedBeforePauseRef.current += Date.now() - startedAtRef.current;
-      cancelPendingSleep();
-      if (abortRef.current) abortRef.current.abort();
-      setPaused(true);
-      setActiveRole(null);
-      syncElapsed();
-    } else {
-      pausedRef.current = false;
+    if (!running) return;
+    if (paused) {
       startedAtRef.current = Date.now();
       setPaused(false);
+      setStatus('Agent loop resumed.');
       runLoop(targetLimit);
+      return;
     }
+    stopLoop();
+    elapsedBeforePauseRef.current += Date.now() - startedAtRef.current;
+    setElapsedSec(elapsedBeforePauseRef.current / 1000);
+    setPaused(true);
+    setActiveRole(null);
+    setStatus(`Paused after ${messagesRef.current.length} messages.`);
   };
 
   const handleReset = () => {
-    runningRef.current = false;
-    pausedRef.current = false;
-    ollamaFallbackRef.current = false;
-    cancelPendingSleep();
-    if (abortRef.current) abortRef.current.abort();
+    stopLoop();
     messagesRef.current = [];
     elapsedBeforePauseRef.current = 0;
     setMessages([]);
@@ -448,17 +396,20 @@ export default function AntigravityPort() {
     setActiveRole(null);
     setElapsedSec(0);
     setNotice('');
+    setStatus('Agent loop reset.');
   };
 
   const handleJumpToStudio = () => {
-    studioRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    studioRef.current?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
   };
 
   const safeTotal = clampMessageLimit(targetLimit);
   const progressPct = Math.min(100, (messages.length / safeTotal) * 100);
-  const avgLatency = messages.length
-    ? Math.round(messages.reduce((sum, m) => sum + m.latencyMs, 0) / messages.length)
-    : 0;
+  const accepted = acceptedNotes(messages).length;
+  const reviewed = messages.filter((m) => m.role === 'CRITIC').length;
 
   return (
     <main id="main" ref={rootRef} className="port-root">
@@ -474,8 +425,8 @@ export default function AntigravityPort() {
           <span className="port-label">ANTIGRAVITY // VERSION_2026</span>
           <RevealHeading as="h1" text="EXPERIENCE_GAURAV_PORTFOLIO." blink={!cursorDone} />
           <p className="port-lead">
-            Software Engineer &amp; AI Systems Architect designing autonomous multi-agent platforms,
-            RAG pipelines, real-time cloud infrastructure, and fluid digital interfaces at scale.
+            AI Engineer and SDET building test automation for insurance systems, along with RAG
+            evaluation and AI agents for testing.
           </p>
           <div className="port-btn-row">
             <a href="#core-systems" className="port-btn">INITIALIZE_VIEW</a>
@@ -520,8 +471,8 @@ export default function AntigravityPort() {
               </div>
               <h3>AGENTIC_AI</h3>
               <p>
-                Designed autonomous multi-agent AI systems using LLM orchestration, RAG pipelines,
-                and real-time decision engines improving workflow efficiency by 60%+.
+                AI-Cortex analyzes code changes, plans tests and coordinates agents with LangGraph and
+                Langfuse. The studio below runs a small agent loop you can inspect step by step.
               </p>
               <button type="button" className="port-card-cta" onClick={handleJumpToStudio}>
                 OPEN_100_MSG_STUDIO &rarr;
@@ -530,20 +481,24 @@ export default function AntigravityPort() {
 
             <article className="port-card">
               <span className="port-label port-label-tight">MODULE_02</span>
-              <h3>CLOUD_INFRA</h3>
+              <h3>API_AUTOMATION</h3>
               <p>
-                Built distributed cloud architectures processing millions of events per second with
-                fault-tolerant pipelines and zero-downtime deployments.
+                One reusable Java 17, Rest-Assured and Playwright test framework for health-insurance
+                claims: 190+ full journeys across 200+ microservices and 2,000+ APIs.
               </p>
+              <Link href="/projects/claims-api-test-framework" className="port-card-cta">
+                VIEW_PROJECT &rarr;
+              </Link>
             </article>
 
             <article className="port-card">
               <span className="port-label port-label-tight">MODULE_03</span>
               <h3>GAME_LOGIC</h3>
               <p>
-                Developed high-performance simulation engines with optimized physics, AI pathfinding,
-                and real-time rendering pipelines.
+                Browser games that explain LangGraph, Langfuse and LLM guardrails by letting you play
+                with them.
               </p>
+              <Link href="/lab" className="port-card-cta">OPEN_LAB &rarr;</Link>
             </article>
           </div>
         </section>
@@ -563,25 +518,26 @@ export default function AntigravityPort() {
               <div>
                 <div className="port-studio-title">
                   <span className={`port-dot ${running && !paused ? 'is-running' : ''}`} />
-                  MODULE_01 // SELF-FEEDING PROMPT &rarr; CREATION ENGINE
+                  MODULE_01 // PLAN &rarr; RETRIEVE &rarr; WRITE &rarr; CHECK
                 </div>
                 <div className="port-studio-sub">
-                  Runs non-stop across ORCHESTRATOR, RAG_RETRIEVER, BUILDER, and CRITIC up to 100 messages.
+                  Searches this site&apos;s own content. The critic rejects any note its sources do not back up.
                 </div>
               </div>
               <div className="port-studio-stats">
                 <span>PROGRESS: <strong>{messages.length} / {safeTotal}</strong></span>
                 <span>ELAPSED: <strong>{elapsedSec.toFixed(1)}s</strong></span>
-                <span>AVG: <strong>{avgLatency}ms</strong></span>
+                <span>ACCEPTED: <strong>{accepted} / {reviewed}</strong></span>
               </div>
             </div>
 
             <div className="port-studio-controls">
               <label className="port-field port-field-wide">
-                <span>Seed Topic</span>
+                <span>Seed Question</span>
                 <input
                   type="text"
                   value={topic}
+                  disabled={running}
                   onChange={(e) => setTopic(e.target.value)}
                 />
               </label>
@@ -590,17 +546,17 @@ export default function AntigravityPort() {
                 <span>Engine Mode</span>
                 <select
                   value={engineMode}
+                  disabled={running}
                   onChange={(e) => {
                     const next = e.target.value;
                     setEngineMode(next);
-                    ollamaFallbackRef.current = false;
                     setNotice('');
                     if (next === 'LOCAL_OLLAMA') probeOllama();
                   }}
                 >
-                  <option value="AUTONOMOUS_ENGINE">AUTONOMOUS_ENGINE (Default)</option>
-                  <option value="LOCAL_OLLAMA">LOCAL_OLLAMA (Mac Mini / LAN)</option>
-                  <option value="CUSTOM_API">CUSTOM_API (OpenAI-Compatible)</option>
+                  <option value="IN_BROWSER">IN_BROWSER (No model)</option>
+                  <option value="LOCAL_OLLAMA">LOCAL_OLLAMA (Model writes notes)</option>
+                  <option value="CUSTOM_API">CUSTOM_API (OpenAI-compatible)</option>
                 </select>
               </label>
 
@@ -611,6 +567,7 @@ export default function AntigravityPort() {
                   min={1}
                   max={MAX_MESSAGES}
                   value={targetLimitInput}
+                  disabled={running}
                   onChange={(e) => {
                     const raw = e.target.value;
                     setTargetLimitInput(raw);
@@ -628,7 +585,7 @@ export default function AntigravityPort() {
 
               <label className="port-field">
                 <span>Speed</span>
-                <select value={speedMs} onChange={(e) => setSpeedMs(Number(e.target.value))}>
+                <select value={speedMs} disabled={running && !paused} onChange={(e) => setSpeedMs(Number(e.target.value))}>
                   <option value={80}>TURBO (80ms)</option>
                   <option value={280}>NORMAL (280ms)</option>
                   <option value={850}>DETAILED (850ms)</option>
@@ -637,7 +594,7 @@ export default function AntigravityPort() {
             </div>
 
             {engineMode === 'LOCAL_OLLAMA' ? (
-              <div className="port-engine-extra">
+              <fieldset className="port-engine-extra" disabled={running}>
                 <label className="port-field">
                   <span>Ollama Base URL</span>
                   <input type="text" value={ollamaUrl} onChange={(e) => setOllamaUrl(e.target.value)} />
@@ -655,11 +612,11 @@ export default function AntigravityPort() {
                     Detect Models
                   </button>
                 </div>
-              </div>
+              </fieldset>
             ) : null}
 
             {engineMode === 'CUSTOM_API' ? (
-              <div className="port-engine-extra">
+              <fieldset className="port-engine-extra" disabled={running}>
                 <label className="port-field">
                   <span>Endpoint URL</span>
                   <input
@@ -683,7 +640,7 @@ export default function AntigravityPort() {
                     onChange={(e) => setApiKey(e.target.value)}
                   />
                 </label>
-              </div>
+              </fieldset>
             ) : null}
 
             <div className="port-studio-actions">
@@ -727,7 +684,7 @@ export default function AntigravityPort() {
                   disabled={!messages.length}
                   onClick={() => downloadText(
                     `agentic-ai-${messages.length}-msgs.json`,
-                    JSON.stringify({ topic, count: messages.length, messages }, null, 2),
+                    JSON.stringify({ topic, acceptedNotes: acceptedNotes(messages), messages }, null, 2),
                     'application/json'
                   )}
                 >
@@ -740,7 +697,8 @@ export default function AntigravityPort() {
               <div className="port-progress-fill" style={{ width: `${progressPct}%` }} />
             </div>
 
-            {notice ? <div className="port-notice">{notice}</div> : null}
+            {notice ? <div className="port-notice" role="status">{notice}</div> : null}
+            <p className="sr-only" role="status">{status}</p>
 
             <div className="port-role-strip">
               <span className="port-label port-label-tight">PIPELINE:</span>
@@ -751,10 +709,12 @@ export default function AntigravityPort() {
               ))}
             </div>
 
-            <div className="port-feed" ref={feedRef} role="log" aria-live="polite" aria-label="Autonomous agent messages">
+            {/* A log region would read out every message at up to 12 a second, so
+                the status line above announces start, pause and finish instead. */}
+            <div className="port-feed" ref={feedRef} role="region" aria-label="Agent messages" tabIndex={0}>
               {messages.length === 0 ? (
                 <div className="port-feed-empty">
-                  Ready. Press <strong>START_LOOP</strong> to run a non-stop automated 100-message prompt &rarr; creation chain.
+                  Press <strong>START_LOOP</strong> to have four agents research the seed question using this site.
                 </div>
               ) : (
                 messages.map((m) => (
@@ -763,13 +723,29 @@ export default function AntigravityPort() {
                       <div className="port-msg-badges">
                         <span className="port-msg-step">#{String(m.step).padStart(3, '0')}</span>
                         <span className="port-msg-role">{m.role}</span>
-                        <span className="port-msg-mode">{m.mode.toUpperCase()}</span>
+                        <span className="port-msg-mode">{m.mode}</span>
+                        {m.role === 'CRITIC' ? (
+                          <span className={`port-msg-verdict ${m.data.accepted ? '' : 'is-rejected'}`.trim()}>
+                            {m.data.accepted ? 'ACCEPTED' : 'REJECTED'}
+                          </span>
+                        ) : null}
                       </div>
-                      <span>{m.latencyMs}ms</span>
+                      <span>{formatMs(m.ms)}</span>
                     </div>
-                    <div className="port-msg-prompt">PROMPT &gt; {m.prompt}</div>
                     <div className="port-msg-output">{m.output}</div>
-                    <div className="port-msg-refs">REFS: {(m.ragRefs || []).join(' · ')}</div>
+                    {m.refs.length ? (
+                      <div className="port-msg-refs">
+                        SOURCES:{' '}
+                        {m.refs.map((ref, i) => (
+                          <span key={ref.title}>
+                            {i ? ' · ' : ''}
+                            {ref.href.startsWith('/')
+                              ? <Link href={ref.href} prefetch={false}>{ref.title}</Link>
+                              : <a href={ref.href}>{ref.title}</a>}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                 ))
               )}

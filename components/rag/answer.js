@@ -100,7 +100,7 @@ export function composeAnswer(index, question, { limit = 5, maxPassages = MAX_PA
 }
 
 /* The share of the question's own terms this hit speaks to. */
-function coverage(asked, matched) {
+export function coverage(asked, matched) {
   if (!asked.length) return 0;
   const found = new Set(matched);
   const answered = asked.filter((term) => expand([term]).some((t) => found.has(t)));

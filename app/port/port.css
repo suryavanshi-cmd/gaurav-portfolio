@@ -9,7 +9,7 @@
   --port-accent: #1557b0;
   --port-on-accent: #ffffff;
   --port-accent-2: #9334e6;
-  --port-ok: #0d9488;
+  --port-ok: #0f766e;
   --port-warn: #b45309;
   --port-glow: rgba(26, 115, 232, 0.1);
   --port-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -418,6 +418,9 @@
 }
 
 .port-engine-extra {
+  margin: 0;
+  border: 0;
+  min-width: 0;
   padding: 0.8rem 1.4rem;
   border-bottom: 1px solid var(--port-border);
   display: grid;
@@ -609,13 +612,13 @@
   color: var(--port-ok);
 }
 
-.port-msg-prompt {
-  font-family: var(--port-mono);
-  font-size: 0.72rem;
-  color: var(--port-dim);
-  border-left: 2px solid var(--port-accent);
-  padding: 0.4rem 0.65rem;
-  background: color-mix(in srgb, var(--port-bg) 60%, transparent);
+.port-msg-verdict {
+  color: var(--port-ok);
+  font-weight: 700;
+}
+
+.port-msg-verdict.is-rejected {
+  color: var(--port-warn);
 }
 
 .port-msg-output {
@@ -628,6 +631,21 @@
   font-family: var(--port-mono);
   font-size: 0.64rem;
   color: var(--port-dim);
+}
+
+.port-msg-refs a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.port-msg-refs a:hover {
+  color: var(--port-accent);
+}
+
+.port-feed:focus-visible {
+  outline: 2px solid var(--port-accent);
+  outline-offset: -2px;
 }
 
 @media (max-width: 720px) {
