@@ -76,6 +76,7 @@ export const projects = [
   /* ----- Built ----------------------------------------------------------- */
   {
     slug: 'tinyllm-inference-engine',
+    source: 'https://github.com/suryavanshi-cmd/tinyllm-inference-engine',
     kind: 'built',
     category: 'LLM inference',
     title: 'TinyLLM Inference Engine',
@@ -96,6 +97,7 @@ export const projects = [
   },
   {
     slug: 'neuralnet-from-scratch',
+    source: 'https://github.com/suryavanshi-cmd/neuralnet-from-scratch',
     kind: 'built',
     category: 'Deep learning',
     title: 'NeuralNet From Scratch',
@@ -113,6 +115,7 @@ export const projects = [
   },
   {
     slug: 'rl-agent-lab',
+    source: 'https://github.com/suryavanshi-cmd/rl-agent-lab',
     kind: 'built',
     category: 'Reinforcement learning',
     title: 'RL Agent Lab',
