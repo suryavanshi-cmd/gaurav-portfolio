@@ -6,7 +6,7 @@ import { SITE_URL } from '../../components/site';
 export const metadata = {
   title: 'Projects',
   description:
-    'Projects by Gaurav Suryavanshi: API test frameworks built at work, apps built on his own — a farm-stay marketplace and a WhatsApp blood-report service — and system designs for LLM tools.',
+    'Projects by Gaurav Suryavanshi: an LLM server, neural networks and learning agents from scratch, RAG with sources, test automation and full apps.',
   alternates: { canonical: '/projects' },
   openGraph: { url: '/projects', title: 'Projects — Gaurav Suryavanshi' },
 };

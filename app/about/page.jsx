@@ -5,7 +5,7 @@ import { CERTIFICATES, PERSON, SKILLS, TIMELINE } from '../../components/site';
 export const metadata = {
   title: 'About',
   description:
-    'About Gaurav Suryavanshi: SDET at Bajaj Finserv Health in Pune who builds LLM inference, RAG and learning agents from scratch. B.E. Computer Engineering.',
+    'About Gaurav Suryavanshi: SDET at Bajaj Finserv Health in Pune who builds LLM inference, RAG and learning agents from scratch. B.E. Computer Science Engineering.',
   alternates: { canonical: '/about' },
   openGraph: { url: '/about', title: 'About — Gaurav Suryavanshi', type: 'profile' },
 };
@@ -19,12 +19,12 @@ export default function AboutPage() {
             <p className="eyebrow" data-rise>About</p>
             <h1 className="display" data-rise style={{ '--rise': 1 }}>Hi, I’m Gaurav.</h1>
             <p className="lede" data-rise style={{ '--rise': 2 }}>
-              I’m an SDET in {PERSON.city}. For 2+ years I have built and owned API test automation for large
-              health-insurance claims systems — where a bug doesn’t just look wrong, it reaches somebody’s claim.
+              I’m a software engineer in {PERSON.city}. For 2+ years I have worked on health-insurance claims
+              systems, where a small bug can hold up a real person’s claim.
             </p>
             <p className="lede" data-rise style={{ '--rise': 3 }}>
-              I’ve also worked as a backend developer — Node.js services, real-time chat, a chatbot. I still build: an
-              LLM inference engine, neural networks from scratch, full apps and the live demos on this site. Building a thing is the best way to learn how to break it.
+              Now I also build AI from scratch: a small LLM and its server, neural networks, and agents that learn by
+              trial and error. Building a thing is the best way I know to understand it.
             </p>
             <div className="btn-row" data-rise style={{ '--rise': 4 }}>
               <a href={PERSON.resume} className="btn btn-primary" download>Download résumé</a>
@@ -62,7 +62,7 @@ export default function AboutPage() {
             <div>
               <p className="eyebrow" data-rise>Skills</p>
               <h2 id="skills-title" className="headline" data-rise style={{ '--rise': 1 }}>What I work with.</h2>
-              <p className="lede" data-rise style={{ '--rise': 2 }}>Everything on my résumé, and the QA tools it leaves out.</p>
+              <p className="lede" data-rise style={{ '--rise': 2 }}>The same skills as on my résumé.</p>
             </div>
           </div>
           <SpotlightGroup>
@@ -90,7 +90,7 @@ export default function AboutPage() {
         <div className="wrap">
           <div className="section-head">
             <div>
-              <p className="eyebrow" data-rise>Beyond testing</p>
+              <p className="eyebrow" data-rise>Beyond work</p>
               <h2 id="beyond-title" className="headline" data-rise style={{ '--rise': 1 }}>Things I build on my own.</h2>
             </div>
           </div>
