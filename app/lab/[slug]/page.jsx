@@ -61,6 +61,7 @@ export default async function LabToolPage({ params }) {
 
       <section className="solid" style={{ paddingBottom: 56 }}>
         <div className="lab-wrap">
+          <h2 className="sr-only">Live demo</h2>
           <LabTool slug={tool.slug} />
         </div>
       </section>

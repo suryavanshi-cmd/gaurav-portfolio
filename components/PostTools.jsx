@@ -25,7 +25,7 @@ export function CodeBlock({ code, lang }) {
           {copied ? 'Copied ✓' : 'Copy'}
         </button>
       </div>
-      <pre><code>{code}</code></pre>
+      <pre tabIndex={0}><code>{code}</code></pre>
     </div>
   );
 }

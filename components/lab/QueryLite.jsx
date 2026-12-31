@@ -190,7 +190,7 @@ export default function QueryLite() {
             </div>
             <div className="ql-grid">
               {main.type === 'rows' ? (
-                <div className="ql-table-wrap">
+                <div className="ql-table-wrap" tabIndex={0} role="region" aria-label="Query results">
                   <table className="ql-table">
                     <thead><tr>{main.columns.map((c, i) => <th key={i}>{c}</th>)}</tr></thead>
                     <tbody>
@@ -205,7 +205,7 @@ export default function QueryLite() {
                 </div>
               ) : null}
               <div className="ql-plan">
-                <h4>Query plan <span>(real counts)</span></h4>
+                <h3>Query plan <span>(real counts)</span></h3>
                 <ul className="ql-tree"><PlanNode node={main.plan} /></ul>
               </div>
             </div>

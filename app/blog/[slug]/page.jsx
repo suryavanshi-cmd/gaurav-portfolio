@@ -65,9 +65,9 @@ function Block({ block }) {
       return <CodeBlock code={block.code} lang={block.lang} />;
     case 'table':
       return (
-        <div className="post-table-wrap">
+        <div className="post-table-wrap" tabIndex={0} role="region" aria-label={`Table: ${block.head.filter(Boolean).join(', ')}`}>
           <table className="post-table">
-            <thead><tr>{block.head.map((cell, i) => <th key={`${cell}-${i}`}>{cell}</th>)}</tr></thead>
+            <thead><tr>{block.head.map((cell, i) => <th key={`${cell}-${i}`}>{cell || <span className="sr-only">Case</span>}</th>)}</tr></thead>
             <tbody>
               {block.rows.map((row) => (
                 <tr key={row.join('|')}>{row.map((cell, i) => <td key={`${cell}-${i}`}>{cell}</td>)}</tr>

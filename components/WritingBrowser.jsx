@@ -57,6 +57,7 @@ export default function WritingBrowser({ posts }) {
         {visible.length} {visible.length === 1 ? 'post' : 'posts'}
       </p>
 
+      <h2 className="sr-only">Posts</h2>
       {visible.length ? (
         <ul className="post-list" key={topic}>
           {visible.map((post, i) => (

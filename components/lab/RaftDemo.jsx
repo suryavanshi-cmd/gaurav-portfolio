@@ -91,7 +91,7 @@ export default function RaftDemo() {
       </div>
 
       <div className="raft-main">
-        <svg className="raft-svg" viewBox="0 0 400 400" role="img" aria-label={`Raft cluster of ${n} servers. ${leader ? `${leader.name} leads term ${leader.term}.` : 'No leader.'}`}>
+        <svg className="raft-svg" viewBox="0 0 400 400" role="group" aria-label={`Raft cluster of ${n} servers. ${leader ? `${leader.name} leads term ${leader.term}.` : 'No leader.'}`}>
           {view.nodes.map((a, i) => view.nodes.slice(i + 1).map((b) => {
             const [x1, y1] = pos(a.id, n);
             const [x2, y2] = pos(b.id, n);
