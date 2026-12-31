@@ -26,23 +26,23 @@
   --bg-sunk: #ececf0;
   --fg: #1d1d1f;
   --fg-2: #424245;
-  --fg-3: #6e6e73;           /* 4.9:1 on --bg: the floor for small text */
+  --fg-3: #636368;           /* 5:1 on --bg-sunk, the darkest surface it sits on */
   --line: rgb(0 0 0 / 8%);
   --line-2: rgb(0 0 0 / 14%);
-  --accent: #0071e3;
-  --accent-hover: #0077ed;
+  --accent: #0062c4;         /* 4.5:1 or better on every light surface */
+  --accent-hover: #0071e3;
   --accent-ink: #ffffff;
-  --accent-soft: rgb(0 113 227 / 10%);
+  --accent-soft: rgb(0 98 196 / 10%);
   --glass: rgb(255 255 255 / 72%);
-  --ok: #1d8a4e;
-  --bad: #d6302f;
-  --warn: #b25e00;
+  --ok: #14713d;
+  --bad: #c22524;
+  --warn: #8f4a00;
   --ok-bg: #eefaf2;
   --bad-bg: #fdf0f0;
   --shadow-1: 0 1px 2px rgb(0 0 0 / 4%), 0 4px 16px rgb(0 0 0 / 4%);
   --shadow-2: 0 2px 6px rgb(0 0 0 / 4%), 0 18px 48px rgb(0 0 0 / 9%);
   --field-ink: 29 29 31;     /* rgb triplet for the physics field */
-  --field-accent: 0 113 227;
+  --field-accent: 0 98 196;
 
   /* Aliases for components styled before this palette existed (the theme
      toggle, the assistant, the game, the article body). Mapping them here lets
@@ -52,7 +52,7 @@
   --gray-200: #e3e3e8;
   --gray-300: #d2d2d7;
   --gray-400: var(--fg-3);
-  --gray-500: #6e6e73;
+  --gray-500: #636368;
   --gray-600: #515154;
   --gray-700: var(--fg-2);
 

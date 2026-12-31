@@ -1,13 +1,15 @@
 import { NextResponse } from 'next/server';
 import { buildCorpus } from '../../../components/rag/corpus';
 import { buildIndex, search } from '../../../components/rag/retriever';
+import { visitorIp } from '../../../lib/visitor-ip.mjs';
 
 /*
   POST /api/ask — the assistant's answer, written by Gemini from this site's
   own content.
 
   The key lives only on the server, in the GEMINI_API_KEY environment
-  variable (set it in Vercel → Project → Settings → Environment Variables).
+  variable (`npx wrangler secret put GEMINI_API_KEY` on Cloudflare, or Project →
+  Settings → Environment Variables on Vercel).
   It is never sent to the browser and never committed.
 
   The route does its own retrieval with the same BM25 index the browser uses,
@@ -86,7 +88,7 @@ export async function POST(request) {
   const cacheKey = question.toLowerCase().replace(/\s+/g, ' ');
   if (cache.has(cacheKey)) return NextResponse.json({ ...cache.get(cacheKey), cached: true });
 
-  const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+  const ip = visitorIp(request.headers);
   if (limited(ip)) return NextResponse.json({ message: 'Too many questions — try again in a few minutes.' }, { status: 429 });
 
   const passages = used.map((hit, i) => `[${i + 1}] ${hit.doc.title} (${hit.doc.source})\n${hit.doc.text}`).join('\n\n');

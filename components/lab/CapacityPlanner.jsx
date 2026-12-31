@@ -100,7 +100,7 @@ export default function CapacityPlanner() {
             note="Servers × pool size. Far above the mark, extra connections only add waiting."
           />
         </div>
-        <div className="law" aria-label="Working">
+        <div className="law" role="region" aria-label="Working" tabIndex={0}>
           L = λ × W → {fmt(v.rps)} req/s × {(v.latency / 1000).toFixed(3)} s = <b>{fmt(inFlight)} requests in flight</b>
           {' '}· {fmt(perServer)} per server
           <br />

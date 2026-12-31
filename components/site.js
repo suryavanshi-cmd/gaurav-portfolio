@@ -1,7 +1,7 @@
 /*
   Site-wide facts, in one place.
 
-  Everything here reflects Gaurav Suryavanshi's latest SDET + AI systems résumé.
+  Everything here reflects Gaurav Suryavanshi's latest AI engineer résumé.
   When the résumé changes, change it here and in components/rag/corpus.js.
 */
 
@@ -10,7 +10,8 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.gaurav
 export const PERSON = {
   name: 'Gaurav Suryavanshi',
   role: 'Software Development Engineer in Test (SDET)',
-  shortRole: 'SDET',
+  shortRole: 'AI Engineer & SDET',
+  headline: 'AI Full-Stack Engineer: LLM Inference, Agents & Automation',
   city: 'Pune',
   country: 'India',
   phone: '+91 90752 59103',
@@ -21,11 +22,15 @@ export const PERSON = {
 };
 
 export const SITE = {
-  title: 'Gaurav Suryavanshi — SDET & AI Systems Engineer',
+  title: 'Gaurav Suryavanshi — AI Full-Stack Engineer & SDET',
   description:
-    'SDET with full-stack development and test automation experience across enterprise insurance systems — building reusable Playwright, Java 17/REST Assured frameworks, RAG evals, and multi-agent QA systems.',
+    'AI full-stack engineer and SDET in Pune. Builds LLM inference, RAG and agents from first principles, and tests health-insurance platforms at scale.',
   keywords: [
     'Gaurav Suryavanshi',
+    'AI engineer',
+    'LLM inference',
+    'KV cache',
+    'PyTorch',
     'SDET',
     'Playwright',
     'Selenium',
@@ -53,8 +58,16 @@ export const SITE = {
   ],
 };
 
-/* Skills exactly as grouped on the résumé. */
+/* The résumé's skills, plus the QA tools it leaves out for length. */
 export const SKILLS = [
+  {
+    group: 'Machine learning',
+    items: ['PyTorch', 'NumPy', 'Transformers', 'Multi-head attention', 'RNN / LSTM', 'Backprop & BPTT', 'Q-learning & DQN', 'REINFORCE'],
+  },
+  {
+    group: 'LLM systems',
+    items: ['KV cache', 'Continuous batching', 'Top-k / top-p sampling', 'SSE streaming', 'Hybrid RAG (BM25 + pgvector)', 'Tool calling', 'Claude-based agents', 'LLM evaluation', 'LangGraph', 'Langfuse'],
+  },
   {
     group: 'QA and automation',
     items: [
@@ -76,15 +89,11 @@ export const SKILLS = [
   },
   {
     group: 'Backend',
-    items: ['Spring Boot', 'Node.js', 'NestJS', 'Express', 'FastAPI', 'REST', 'SSE', 'Kafka'],
+    items: ['Spring Boot', 'Node.js', 'NestJS', 'Express', 'FastAPI', 'REST', 'SSE', 'JWT', 'Redis', 'Kafka'],
   },
   {
     group: 'Databases',
-    items: ['Oracle', 'MongoDB', 'PostgreSQL'],
-  },
-  {
-    group: 'AI and agents',
-    items: ['LangGraph', 'Langfuse', 'RAG', 'LLM evaluation', 'Tool calling', 'Multi-agent workflows'],
+    items: ['Oracle SQL / PLSQL', 'PostgreSQL / pgvector', 'Supabase', 'MongoDB'],
   },
   {
     group: 'Engineering tools',
@@ -98,6 +107,7 @@ export const TIMELINE = [
     title: 'Software Development Engineer in Test (SDET) | Associate',
     where: 'Bajaj Finserv Health Limited · Pune, India',
     points: [
+      'Built Claude-based AI agents that use RAG and semantic search across application and automation repositories to generate API and microservice tests.',
       'Build and maintain Java 17, TestNG and REST Assured frameworks across 200+ microservices and 2,000+ APIs for claims, pre-authorization, enrollment and insurer integrations.',
       'Automate 190+ partner integration regression cases; verify API contracts, business calculations, workflow states, error responses and Oracle database records.',
       'Build scalable self-healing Playwright UI automation and end-to-end tests that verify frontend actions, backend APIs and stored data together.',
@@ -140,6 +150,7 @@ export const CERTIFICATES = [
 ];
 
 export const TICKER = [
+  'PyTorch',
   'Playwright',
   'Java 17',
   'TestNG',

@@ -25,9 +25,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       # Two suites, one step. The engines (QueryLite, Raft, CRDT) are the
       # kind of code a build cannot vouch for at all. The assistant's are
@@ -40,3 +41,11 @@ jobs:
 
       - name: Build Next.js application
         run: npm run build
+
+      # Every page, in a real browser: no sideways scroll, no console errors,
+      # no accessibility violations, no dead links.
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium-headless-shell
+
+      - name: Browser and accessibility checks
+        run: npm run test:e2e

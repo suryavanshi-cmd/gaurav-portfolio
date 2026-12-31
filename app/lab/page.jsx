@@ -7,7 +7,7 @@ import { SITE_URL } from '../../components/site';
 export const metadata = {
   title: 'Tools and games',
   description:
-    'Systems built from scratch and running live — a SQL database with a query planner, Raft consensus, a CRDT collaborative editor — plus free everyday tools and games that teach LangGraph, Langfuse and system design.',
+    'A SQL database, Raft consensus and a CRDT editor built from scratch and running live, plus free everyday tools and games that teach system design.',
   alternates: { canonical: '/lab' },
   openGraph: { url: '/lab', title: 'Tools and games — Gaurav Suryavanshi' },
 };

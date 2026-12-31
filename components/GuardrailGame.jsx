@@ -343,7 +343,7 @@ export default function GuardrailGame() {
 
       {phase === 'idle' ? (
         <div className="game-panel">
-          <h4>Guardrail</h4>
+          <h3>Guardrail</h3>
           <p>
             Prompts fall down the context window. Slide the guardrail to catch every red
             attack, and get it out of the way of the green traffic — catching a legitimate
@@ -360,7 +360,7 @@ export default function GuardrailGame() {
 
       {phase === 'over' ? (
         <div className="game-panel">
-          <h4>Round over</h4>
+          <h3>Round over</h3>
           <div className="game-final">
             <strong>{hud.score.toLocaleString()}</strong>
             <span>survived to wave {hud.wave}</span>

@@ -5,7 +5,7 @@ import { CERTIFICATES, PERSON, SKILLS, TIMELINE } from '../../components/site';
 export const metadata = {
   title: 'About',
   description:
-    'About Gaurav Suryavanshi: SDET at Bajaj Finserv Health Limited in Pune, former backend developer and backend automation intern, B.E. Computer Engineering (CGPA 8.96/10), with a copyright-registered machine-learning project.',
+    'About Gaurav Suryavanshi: SDET at Bajaj Finserv Health in Pune who builds LLM inference, RAG and learning agents from scratch. B.E. Computer Engineering.',
   alternates: { canonical: '/about' },
   openGraph: { url: '/about', title: 'About — Gaurav Suryavanshi', type: 'profile' },
 };
@@ -23,8 +23,8 @@ export default function AboutPage() {
               health-insurance claims systems — where a bug doesn’t just look wrong, it reaches somebody’s claim.
             </p>
             <p className="lede" data-rise style={{ '--rise': 3 }}>
-              I’ve also worked as a backend developer — Node.js services, real-time chat, a chatbot. I still build: full
-              apps, LLM tools and the live demos on this site. Building a thing is the best way to learn how to break it.
+              I’ve also worked as a backend developer — Node.js services, real-time chat, a chatbot. I still build: an
+              LLM inference engine, neural networks from scratch, full apps and the live demos on this site. Building a thing is the best way to learn how to break it.
             </p>
             <div className="btn-row" data-rise style={{ '--rise': 4 }}>
               <a href={PERSON.resume} className="btn btn-primary" download>Download résumé</a>
@@ -62,7 +62,7 @@ export default function AboutPage() {
             <div>
               <p className="eyebrow" data-rise>Skills</p>
               <h2 id="skills-title" className="headline" data-rise style={{ '--rise': 1 }}>What I work with.</h2>
-              <p className="lede" data-rise style={{ '--rise': 2 }}>Grouped the way my résumé groups them.</p>
+              <p className="lede" data-rise style={{ '--rise': 2 }}>Everything on my résumé, and the QA tools it leaves out.</p>
             </div>
           </div>
           <SpotlightGroup>

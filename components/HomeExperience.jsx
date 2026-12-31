@@ -165,6 +165,39 @@ const PROJECT_FILTERS = [
 
 const PROJECTS = [
   {
+    slug: 'tinyllm-inference-engine',
+    category: 'ai',
+    area: 'LLM Inference',
+    metric: '4.1–4.5x Batched',
+    title: 'TinyLLM Inference Engine',
+    summary:
+      'An LLM serving engine written from scratch: a 1.8M-parameter GPT with hand-written attention, a per-sequence KV cache, continuous batching, and an OpenAI-style API that streams tokens.',
+    flow: ['Prompt', 'Prefill', 'Batched decode', 'SSE stream'],
+    stack: 'PyTorch · FastAPI · KV Cache',
+  },
+  {
+    slug: 'neuralnet-from-scratch',
+    category: 'ai',
+    area: 'Deep Learning',
+    metric: 'Gradients to 1.3e-9',
+    title: 'NeuralNet From Scratch',
+    summary:
+      'MLP, RNN, and LSTM networks in plain NumPy with hand-derived backpropagation through time and Adam. Every gradient is checked against finite differences.',
+    flow: ['Input', 'Forward', 'Loss', 'Backprop'],
+    stack: 'NumPy · FastAPI · LSTM',
+  },
+  {
+    slug: 'rl-agent-lab',
+    category: 'ai',
+    area: 'Reinforcement Learning',
+    metric: '500 on 100/100',
+    title: 'RL Agent Lab',
+    summary:
+      'Q-learning, Double DQN, and REINFORCE agents without an ML framework. The DQN checkpoint scores the maximum return on all 100 held-out CartPole episodes.',
+    flow: ['State', 'Policy', 'Action', 'Reward'],
+    stack: 'NumPy · FastAPI · SSE',
+  },
+  {
     slug: 'ai-cortex',
     category: 'ai',
     area: 'Multi-Agent Orchestration',
@@ -197,9 +230,9 @@ const PROJECTS = [
     metric: '36-Case Eval Set',
     title: 'ClaimLens',
     summary:
-      'A structured 36-case evaluation suite built to assess retrieval quality, verify policy citations against source evidence, and test when a model should abstain from answering.',
+      'Hybrid BM25 and pgvector retrieval over 94 health-policy clauses, with cited verdicts and a 36-case evaluation set that also tests when the model should abstain.',
     flow: ['Policy query', 'Retrieval compare', 'Source citation', 'Abstention check'],
-    stack: 'Python · FastAPI · RAG · PostgreSQL',
+    stack: 'Python · FastAPI · Supabase pgvector',
     liveHref: '/lab/eval-gate',
     liveLabel: 'Eval Gate Lab →',
   },
@@ -340,16 +373,15 @@ export default function HomeExperience({
           <h1 className="gx-title">{person.name}</h1>
 
           <p className="gx-subtitle">
-            Enterprise Test Automation, Full-Stack Quality Engineering &amp; AI Evaluation Systems
+            {person.headline}
           </p>
 
           <p className="gx-opening">
-            I am a Software Development Engineer in Test (SDET) with full-stack development and test
-            automation experience across enterprise health-insurance systems. I design and maintain
-            reusable frontend, backend, and database validation frameworks that safeguard
-            business-critical workflows across more than 200 microservices and 2,000 APIs, while
-            advancing AI-assisted quality engineering through self-healing Playwright automation and
-            multi-agent evaluation workflows.
+            I have spent 2+ years on health-insurance claims platforms, building the automation that
+            covers 200+ microservices and 2,000+ APIs. Now I also build AI systems from first
+            principles: transformer inference with KV caching and continuous batching, neural
+            networks with hand-written backprop, reinforcement-learning agents, and RAG that cites
+            its sources.
           </p>
 
           <dl className="gx-credentials">
@@ -531,7 +563,7 @@ export default function HomeExperience({
               <p className="gx-sec-index">03 / Selected Engineering Projects</p>
               <h2 id="proj-heading">Flagship Systems &amp; Interactive Implementations</h2>
               <p className="gx-sec-desc">
-                Filter projects by focus area. Each card links to its detailed write-up and live demo.
+                Filter projects by focus area. Each card links to its write-up, and to a live demo where there is one.
               </p>
             </div>
             <div className="gx-filters" role="group" aria-label="Filter projects by category">
@@ -572,9 +604,11 @@ export default function HomeExperience({
                     <Link href={`/projects/${project.slug}`} className="gx-link">
                       Case Study
                     </Link>
-                    <Link href={project.liveHref} className="gx-link">
-                      {project.liveLabel}
-                    </Link>
+                    {project.liveHref ? (
+                      <Link href={project.liveHref} className="gx-link">
+                        {project.liveLabel}
+                      </Link>
+                    ) : null}
                   </div>
                 </div>
               </article>
@@ -729,8 +763,8 @@ export default function HomeExperience({
               <p className="gx-sec-index">08 / Contact</p>
               <h2 id="contact-heading">Professional Inquiries</h2>
               <p className="gx-contact-copy">
-                I welcome discussions regarding Software Development Engineer in Test (SDET),
-                full-stack test automation, AI evaluation, and multi-agent QA engineering roles.
+                I welcome conversations about AI engineering, LLM systems, AI evaluation, full-stack,
+                and SDET roles.
               </p>
             </div>
 

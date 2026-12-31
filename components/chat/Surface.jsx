@@ -13,6 +13,9 @@ import Thread from './Thread.jsx';
 */
 
 export default function Surface({ ask, variant, onClose, onCite, autoFocus }) {
+  /* The page's name on /ask; only a label inside the docked panel, where the
+     page underneath already has its own h1. */
+  const Name = variant === 'page' ? 'h1' : 'strong';
   const { index, messages, thinking, revealed, fresh } = ask;
 
   /* `is-panel` / `is-page` rather than `ask-panel` / `ask-page`: those are the
@@ -20,7 +23,7 @@ export default function Surface({ ask, variant, onClose, onCite, autoFocus }) {
      wrapper's layout on top of its own. */
   return (
     <div className={`ask is-${variant}`}>
-      <header className="ask-head">
+      <div className="ask-head">
         {/* Both leading marks are rendered and one is hidden per breakpoint.
             On a phone the panel is the whole screen, so it needs the back
             gesture every full-screen view has; on a wide screen it is a panel
@@ -35,7 +38,7 @@ export default function Surface({ ask, variant, onClose, onCite, autoFocus }) {
         <span className="ask-avatar" aria-hidden="true">GS</span>
 
         <div className="ask-head-text">
-          <strong>Gaurav AI</strong>
+          <Name className="ask-name">Gaurav AI</Name>
           <small>
             <span className="ask-live" aria-hidden="true" />
             {index.size} sources · grounded in this site
@@ -53,7 +56,7 @@ export default function Surface({ ask, variant, onClose, onCite, autoFocus }) {
             </svg>
           </button>
         ) : null}
-      </header>
+      </div>
 
       <Thread
         messages={messages}

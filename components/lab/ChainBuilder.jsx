@@ -144,7 +144,7 @@ export default function ChainBuilder() {
             spellCheck={false}
             aria-label="Next request template. Use ${name} for values."
           />
-          <pre className="resolved" aria-label="Filled-in request">
+          <pre className="resolved" role="region" aria-label="Filled-in request" tabIndex={0}>
             {resolved.parts.map((part, i) => {
               if (part.kind === 'text') return part.text;
               return (

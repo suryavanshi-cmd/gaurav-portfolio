@@ -537,7 +537,7 @@ html[data-motion] .ask-launch-mark i { animation: ask-pulse 2.8s var(--expo) inf
 
 .ask-head-text { flex: 1; min-width: 0; }
 
-.ask-head-text strong {
+.ask-name {
   display: block;
   font-size: 15px;
   font-weight: 600;
@@ -1031,7 +1031,7 @@ html[data-motion] .ask-turn { animation: ask-in 340ms var(--expo) both; }
 
 .game-panel { padding: 20px; }
 
-.game-panel h4 {
+.game-panel h3 {
   margin: 0 0 9px;
   font-size: 17px;
   font-weight: 600;

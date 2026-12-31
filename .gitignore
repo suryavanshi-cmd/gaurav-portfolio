@@ -35,3 +35,7 @@ pnpm-debug.log*
 /.open-next
 /.wrangler
 cloudflare-env.d.ts
+
+# Playwright
+/test-results
+/playwright-report

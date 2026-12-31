@@ -299,7 +299,7 @@ dependencies and deploy settings:
 
 ## Stack
 
-Next.js 15, React 19, Supabase. Deploys to Cloudflare Workers (via the
+Next.js 16, React 19. Deploys to Cloudflare Workers (via the
 OpenNext adapter) and to Vercel from the same source — see **Deploying**.
 
 ## Deploying
@@ -426,4 +426,5 @@ npm run dev      # http://localhost:3000
 ```bash
 npm run build && npm start
 npm test         # engine tests: QueryLite, Raft, CRDT
+npm run test:e2e # after a build: every page in Chromium (layout, errors, accessibility, links)
 ```

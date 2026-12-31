@@ -70,7 +70,7 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#fbfbfd',
+  themeColor: '#ffffff',
 };
 
 /* Runs before first paint.
@@ -109,7 +109,7 @@ const personLd = {
       address: { '@type': 'PostalAddress', addressLocality: PERSON.city, addressCountry: 'IN' },
       alumniOf: { '@type': 'CollegeOrUniversity', name: 'PCCOER, Pune' },
       sameAs: [PERSON.github],
-      knowsAbout: ['API test automation', 'Rest-Assured', 'TestNG', 'Java', 'Node.js', 'NestJS', 'Oracle SQL', 'LLM testing', 'Retrieval-augmented generation'],
+      knowsAbout: ['LLM inference', 'PyTorch', 'Machine learning', 'API test automation', 'Rest-Assured', 'TestNG', 'Java', 'Node.js', 'NestJS', 'Oracle SQL', 'LLM testing', 'Retrieval-augmented generation'],
     },
     {
       '@type': 'WebSite',
