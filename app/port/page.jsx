@@ -4,7 +4,7 @@ import AntigravityPort from '../../components/port/AntigravityPort';
 export const metadata = {
   title: 'Antigravity Portfolio',
   description:
-    'Dual-mode Antigravity portfolio featuring MODULE_01 AGENTIC_AI — a non-stop 100-message autonomous multi-agent prompt and creation studio.',
+    'A live agent loop you can inspect: it plans, searches this site, writes cited notes, and rejects the ones its sources do not support.',
   alternates: { canonical: '/port' },
   openGraph: { url: '/port', title: 'Antigravity Portfolio — Gaurav Suryavanshi' },
 };
