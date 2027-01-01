@@ -27,26 +27,37 @@ provider interface is unchanged, so re-adding it is one file and one line — se
 git history.
 
 **Uploads are capped at 90MB, not 200MB.** Workers rejects request bodies over
-roughly 100MB, well under the Storage bucket's own limit.
+roughly 100MB, and the bucket's own limit is set to 100MB to match.
 
-## Schema
+## Where it lives
 
-Five tables — `profiles`, `reels`, `jobs`, `transcripts`, `analyses` — with RLS
-on every one. Reads are scoped to the owner; there are no write policies at all,
-because every write goes through the service-role key from a route handler that
-has already checked ownership itself.
+The shared **instagram automation** Supabase project, alongside the `studio_`
+and `ig_` tables. Names here are prefixed `reel_` to match: bare `profiles` or
+`jobs` would be the first names the next app there reaches for.
 
-Two functions run `security definer`, both with `execute` revoked from `anon`
-and `authenticated`:
+## No service-role key
 
-- `handle_new_user()` — trigger on `auth.users`, creates the profile with five
-  free credits.
-- `consume_credit(uuid)` — decrements atomically and refuses to go below zero,
-  so two concurrent jobs cannot overspend a balance.
+The app holds one, and only one, kind of database credential: the signed-in
+user's own token. There is no privileged client anywhere in it.
 
-`claim_transcription_job()` from migration 0005 is no longer called. It leased
-jobs to the local worker; it is left in place because dropping a function that
-an older deployment might still call buys nothing.
+That is what the policies are for. Five tables — `reel_profiles`,
+`reel_videos`, `reel_jobs`, `reel_transcripts`, `reel_analyses` — each carry a
+policy covering reads *and* writes, scoped through the owning reel. Row-level
+security is not a second line of defence here; it is the only one.
+
+Verified against the live project, in a rolled-back transaction: as the owner
+every pipeline write succeeds and a credit spends 5 → 4; as a second user the
+same tables read back `0, 0, 0, 0`, only their own profile is visible, an
+`update` across accounts touches no rows, and spending another user's credit
+raises.
+
+Two functions run `security definer`:
+
+- `reel_handle_new_user()` — trigger on `auth.users`, creates the profile with
+  five free credits. `execute` revoked from `anon` and `authenticated`.
+- `reel_consume_credit(uuid)` — granted to `authenticated`, because the app has
+  no privileged path. It refuses any id but `auth.uid()`, and `reel_profiles`
+  has no UPDATE policy, so this function is the only way a balance can move.
 
 ## Checking a migration
 
@@ -61,7 +72,10 @@ stubbed. A broken migration is only ever caught by a real server — `tsc` and
 
 ## Environment
 
-All of it is `REELS_`-namespaced, and the reason is in `../.env.example`: this
-app shares a process with the portfolio, which already reads `SUPABASE_URL` for
-the contact form and `GEMINI_MODEL` for the `/api/ask` assistant — a different
-database and a different model. `GEMINI_API_KEY` is shared deliberately.
+It adds nothing. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and
+`GEMINI_API_KEY` are already set for the contact form and the `/api/ask`
+assistant, and this reads the same ones.
+
+The one name that *is* namespaced is `REELS_GEMINI_MODEL`, and that is not
+tidiness: `/api/ask` sets `GEMINI_MODEL` to `gemini-2.5-flash`, which the API
+has since retired. Reading it here would break every job, silently.

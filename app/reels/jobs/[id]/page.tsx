@@ -16,7 +16,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   // RLS restricts jobs to the owner, so a miss here is either "not yours" or
   // "does not exist" — both are a 404 as far as the visitor is concerned.
   const { data: job } = await supabase
-    .from('jobs')
+    .from('reel_jobs')
     .select('id, reel_id, status, error_message')
     .eq('id', id)
     .maybeSingle();

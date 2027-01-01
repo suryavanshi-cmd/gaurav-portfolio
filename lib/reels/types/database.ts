@@ -1,6 +1,8 @@
-// Shape of the Reel Analyzer schema, mirroring supabase/migrations.
-// Regenerate the source of truth with:
-//   supabase gen types typescript --project-id <ref> > src/lib/types/database.ts
+// Shape of the Reel Analyzer schema, mirroring reel-analyzer/supabase/migrations.
+//
+// Tables are prefixed reel_ because this app shares the "instagram automation"
+// project with the studio_ and ig_ tables; bare `profiles` or `jobs` would be
+// the first names a future app there reaches for.
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -46,8 +48,6 @@ export type JobRow = {
   error_message: string | null;
   started_at: string | null;
   finished_at: string | null;
-  /** Lease stamp for the local transcription worker; null when unclaimed. */
-  claimed_at: string | null;
 };
 
 export type TranscriptRow = {
@@ -83,21 +83,17 @@ type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
 export type Database = {
   public: {
     Tables: {
-      profiles: Table<ProfileRow, Pick<ProfileRow, 'id'> & Partial<ProfileRow>>;
-      reels: Table<ReelRow, Pick<ReelRow, 'user_id' | 'source'> & Partial<ReelRow>>;
-      jobs: Table<JobRow, Pick<JobRow, 'reel_id'> & Partial<JobRow>>;
-      transcripts: Table<TranscriptRow, Pick<TranscriptRow, 'reel_id' | 'full_text'> & Partial<TranscriptRow>>;
-      analyses: Table<AnalysisRow, Pick<AnalysisRow, 'reel_id' | 'summary'> & Partial<AnalysisRow>>;
+      reel_profiles: Table<ProfileRow, Pick<ProfileRow, 'id'> & Partial<ProfileRow>>;
+      reel_videos: Table<ReelRow, Pick<ReelRow, 'user_id' | 'source'> & Partial<ReelRow>>;
+      reel_jobs: Table<JobRow, Pick<JobRow, 'reel_id'> & Partial<JobRow>>;
+      reel_transcripts: Table<TranscriptRow, Pick<TranscriptRow, 'reel_id' | 'full_text'> & Partial<TranscriptRow>>;
+      reel_analyses: Table<AnalysisRow, Pick<AnalysisRow, 'reel_id' | 'summary'> & Partial<AnalysisRow>>;
     };
     Views: Record<never, never>;
     Functions: {
-      consume_credit: { Args: { p_user_id: string }; Returns: number };
-      claim_transcription_job: {
-        Args: { p_lease_seconds?: number };
-        Returns: { job_id: string; reel_id: string }[];
-      };
+      reel_consume_credit: { Args: { p_user_id: string }; Returns: number };
     };
-    Enums: { job_status: JobStatus };
+    Enums: { reel_job_status: JobStatus };
     CompositeTypes: Record<never, never>;
   };
 };

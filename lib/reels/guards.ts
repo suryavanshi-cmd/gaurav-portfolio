@@ -1,7 +1,7 @@
 import { RATE_LIMIT_PER_HOUR } from '@/lib/reels/env';
-import type { createAdminClient } from '@/lib/reels/supabase/admin';
+import type { createUserClient } from '@/lib/reels/supabase/server';
 
-type Admin = ReturnType<typeof createAdminClient>;
+type Db = ReturnType<typeof createUserClient>;
 
 export type GuardFailure = { ok: false; status: number; message: string };
 export type GuardSuccess = { ok: true };
@@ -15,9 +15,9 @@ export type GuardResult = GuardSuccess | GuardFailure;
  * same second with one credit left is possible and acceptable: `consume_credit`
  * refuses to go below zero, so the worst case is one uncharged analysis.
  */
-export async function checkCanCreateJob(admin: Admin, userId: string): Promise<GuardResult> {
-  const { data: profile, error } = await admin
-    .from('profiles')
+export async function checkCanCreateJob(db: Db, userId: string): Promise<GuardResult> {
+  const { data: profile, error } = await db
+    .from('reel_profiles')
     .select('credits_remaining')
     .eq('id', userId)
     .maybeSingle();
@@ -34,8 +34,8 @@ export async function checkCanCreateJob(admin: Admin, userId: string): Promise<G
   }
 
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count, error: countError } = await admin
-    .from('reels')
+  const { count, error: countError } = await db
+    .from('reel_videos')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', userId)
     .gte('created_at', since);

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/reels/supabase/server';
-import { createAdminClient } from '@/lib/reels/supabase/admin';
+
 import { runJob } from '@/lib/reels/pipeline';
 import { isSupabaseConfigured } from '@/lib/reels/env';
 
@@ -39,12 +39,15 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
 
   if (!user) return NextResponse.json({ error: 'sign in first' }, { status: 401 });
 
-  const admin = createAdminClient();
+  // The pipeline outlives this request, so it needs the token rather than the
+  // cookies it came from.
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return NextResponse.json({ error: 'sign in first' }, { status: 401 });
 
-  const { data: job } = await admin.from('jobs').select('id, status, reel_id').eq('id', id).maybeSingle();
+  const { data: job } = await supabase.from('reel_jobs').select('id, status, reel_id').eq('id', id).maybeSingle();
   if (!job) return NextResponse.json({ error: 'no such job' }, { status: 404 });
 
-  const { data: reel } = await admin.from('reels').select('user_id').eq('id', job.reel_id).maybeSingle();
+  const { data: reel } = await supabase.from('reel_videos').select('user_id').eq('id', job.reel_id).maybeSingle();
   if (!reel || reel.user_id !== user.id) {
     return NextResponse.json({ error: 'no such job' }, { status: 404 });
   }
@@ -53,8 +56,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: 'this job is already running' }, { status: 409 });
   }
 
-  await runJob(id);
+  await runJob(id, session.access_token);
 
-  const { data: finished } = await admin.from('jobs').select('status, error_message').eq('id', id).maybeSingle();
+  const { data: finished } = await supabase.from('reel_jobs').select('status, error_message').eq('id', id).maybeSingle();
   return NextResponse.json({ status: finished?.status ?? 'unknown', error: finished?.error_message ?? null });
 }

@@ -3,12 +3,13 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2, Mail } from 'lucide-react';
-import { createClient } from '@/lib/reels/supabase/client';
+import { useSupabase } from '@/lib/reels/supabase/client';
 import { Button } from '@/components/reels/ui/button';
 import { Input } from '@/components/reels/ui/input';
 import { Label } from '@/components/reels/ui/label';
 
 export function AuthForm() {
+  const supabase = useSupabase();
   const [email, setEmail] = useState('');
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -32,7 +33,7 @@ export function AuthForm() {
         event.preventDefault();
         setPending(true);
 
-        const { error } = await createClient().auth.signInWithOtp({
+        const { error } = await supabase.auth.signInWithOtp({
           email,
           options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
         });

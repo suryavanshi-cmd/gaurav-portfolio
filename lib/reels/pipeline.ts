@@ -1,4 +1,4 @@
-import { createAdminClient } from '@/lib/reels/supabase/admin';
+import { createUserClient } from '@/lib/reels/supabase/server';
 import { VIDEO_BUCKET } from '@/lib/reels/env';
 import { getExtractionProvider, ExtractionError, UPLOAD_INSTEAD } from '@/lib/reels/providers/extraction';
 import {
@@ -9,26 +9,28 @@ import {
 import { AnalysisError, analyseReel } from '@/lib/reels/providers/analysis';
 import type { JobRow, JobStatus, ReelRow } from '@/lib/reels/types/database';
 
-type Admin = ReturnType<typeof createAdminClient>;
+/* The signed-in user's own client. Named for what it is: there is no
+   privileged client in this app. */
+type Db = ReturnType<typeof createUserClient>;
 
 /** Signed URLs are handed to a third party, so they are short-lived by design. */
 const SIGNED_URL_TTL_SECONDS = 60 * 30;
 
 async function setStatus(
-  admin: Admin,
+  db: Db,
   jobId: string,
   status: JobStatus,
-  extra: Partial<Pick<JobRow, 'error_message' | 'started_at' | 'finished_at' | 'claimed_at'>> = {},
+  extra: Partial<Pick<JobRow, 'error_message' | 'started_at' | 'finished_at'>> = {},
 ) {
-  await admin.from('jobs').update({ status, ...extra }).eq('id', jobId);
+  await db.from('reel_jobs').update({ status, ...extra }).eq('id', jobId);
 }
 
-async function loadJobAndReel(admin: Admin, jobId: string) {
-  const { data: job, error: jobError } = await admin.from('jobs').select('*').eq('id', jobId).single();
+async function loadJobAndReel(db: Db, jobId: string) {
+  const { data: job, error: jobError } = await db.from('reel_jobs').select('*').eq('id', jobId).single();
   if (jobError || !job) throw new Error('job not found');
 
-  const { data: reel, error: reelError } = await admin
-    .from('reels')
+  const { data: reel, error: reelError } = await db
+    .from('reel_videos')
     .select('*')
     .eq('id', job.reel_id)
     .single();
@@ -45,17 +47,17 @@ async function loadJobAndReel(admin: Admin, jobId: string) {
  * When the transcription provider is the local worker, this returns after the
  * `transcribing` write and the worker resumes at `runAnalysisStage`.
  */
-export async function runJob(jobId: string): Promise<void> {
-  const admin = createAdminClient();
+export async function runJob(jobId: string, accessToken: string): Promise<void> {
+  const db = createUserClient(accessToken);
 
   try {
-    const { reel } = await loadJobAndReel(admin, jobId);
+    const { reel } = await loadJobAndReel(db, jobId);
 
-    await setStatus(admin, jobId, 'fetching', { started_at: new Date().toISOString(), error_message: null });
+    await setStatus(db, jobId, 'fetching', { started_at: new Date().toISOString(), error_message: null });
 
-    const storagePath = reel.video_storage_path ?? (await fetchLinkReel(admin, reel));
+    const storagePath = reel.video_storage_path ?? (await fetchLinkReel(db, reel));
 
-    await setStatus(admin, jobId, 'transcribing', { claimed_at: null });
+    await setStatus(db, jobId, 'transcribing');
 
     const provider = getTranscriptionProvider();
     if (!provider) {
@@ -64,7 +66,7 @@ export async function runJob(jobId: string): Promise<void> {
       );
     }
 
-    const signedUrl = await createSignedUrl(admin, storagePath);
+    const signedUrl = await createSignedUrl(db, storagePath);
     const result = await provider.transcribe(signedUrl);
 
     if (result.kind === 'deferred') {
@@ -73,15 +75,15 @@ export async function runJob(jobId: string): Promise<void> {
       return;
     }
 
-    await saveTranscript(admin, reel.id, result.fullText, result.segments, result.language);
+    await saveTranscript(db, reel.id, result.fullText, result.segments, result.language);
 
     if (result.durationSeconds && !reel.duration_seconds) {
-      await admin.from('reels').update({ duration_seconds: result.durationSeconds }).eq('id', reel.id);
+      await db.from('reel_videos').update({ duration_seconds: result.durationSeconds }).eq('id', reel.id);
     }
 
-    await runAnalysisStage(jobId);
+    await runAnalysisStage(jobId, accessToken);
   } catch (error) {
-    await failJob(jobId, error);
+    await failJob(jobId, accessToken, error);
   }
 }
 
@@ -89,16 +91,16 @@ export async function runJob(jobId: string): Promise<void> {
  * Analysis, split out because two paths reach it: the inline pipeline above,
  * and the local worker posting a transcript back.
  */
-export async function runAnalysisStage(jobId: string): Promise<void> {
-  const admin = createAdminClient();
+export async function runAnalysisStage(jobId: string, accessToken: string): Promise<void> {
+  const db = createUserClient(accessToken);
 
   try {
-    const { reel } = await loadJobAndReel(admin, jobId);
+    const { reel } = await loadJobAndReel(db, jobId);
 
-    await setStatus(admin, jobId, 'analyzing');
+    await setStatus(db, jobId, 'analyzing');
 
-    const { data: transcript } = await admin
-      .from('transcripts')
+    const { data: transcript } = await db
+      .from('reel_transcripts')
       .select('*')
       .eq('reel_id', reel.id)
       .maybeSingle();
@@ -116,7 +118,7 @@ export async function runAnalysisStage(jobId: string): Promise<void> {
       durationSeconds: reel.duration_seconds,
     });
 
-    const { error } = await admin.from('analyses').upsert(
+    const { error } = await db.from('reel_analyses').upsert(
       {
         reel_id: reel.id,
         summary: analysis.summary,
@@ -135,11 +137,12 @@ export async function runAnalysisStage(jobId: string): Promise<void> {
 
     // Credit is spent on a completed analysis, not on job creation — a job that
     // fails halfway costs the user nothing.
-    await admin.rpc('consume_credit', { p_user_id: reel.user_id });
+    // Spends one credit; the function refuses any id but the caller's own.
+    await db.rpc('reel_consume_credit', { p_user_id: reel.user_id });
 
-    await setStatus(admin, jobId, 'done', { finished_at: new Date().toISOString(), error_message: null });
+    await setStatus(db, jobId, 'done', { finished_at: new Date().toISOString(), error_message: null });
   } catch (error) {
-    await failJob(jobId, error);
+    await failJob(jobId, accessToken, error);
   }
 }
 
@@ -148,7 +151,7 @@ export async function runAnalysisStage(jobId: string): Promise<void> {
  * video into Storage so that every downstream step works the same way whichever
  * way the reel arrived.
  */
-async function fetchLinkReel(admin: Admin, reel: ReelRow): Promise<string> {
+async function fetchLinkReel(db: Db, reel: ReelRow): Promise<string> {
   if (!reel.instagram_url) {
     throw new ExtractionError(`this reel has no link and no uploaded file — ${UPLOAD_INSTEAD}`);
   }
@@ -169,13 +172,13 @@ async function fetchLinkReel(admin: Admin, reel: ReelRow): Promise<string> {
   const bytes = new Uint8Array(await response.arrayBuffer());
 
   const path = `${reel.user_id}/${reel.id}.mp4`;
-  const { error } = await admin.storage
+  const { error } = await db.storage
     .from(VIDEO_BUCKET)
     .upload(path, bytes, { contentType: 'video/mp4', upsert: true });
   if (error) throw new ExtractionError(`the video could not be stored: ${error.message}`);
 
-  await admin
-    .from('reels')
+  await db
+    .from('reel_videos')
     .update({
       video_storage_path: path,
       caption: extracted.caption,
@@ -191,31 +194,35 @@ async function fetchLinkReel(admin: Admin, reel: ReelRow): Promise<string> {
   return path;
 }
 
-export async function createSignedUrl(admin: Admin, path: string): Promise<string> {
-  const { data, error } = await admin.storage.from(VIDEO_BUCKET).createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
+export async function createSignedUrl(db: Db, path: string): Promise<string> {
+  const { data, error } = await db.storage.from(VIDEO_BUCKET).createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
   if (error || !data) throw new Error(`could not sign the video URL: ${error?.message ?? 'unknown error'}`);
   return data.signedUrl;
 }
 
 async function saveTranscript(
-  admin: Admin,
+  db: Db,
   reelId: string,
   fullText: string,
   segments: TranscriptSegment[],
   language: string | null,
 ) {
-  const { error } = await admin
-    .from('transcripts')
+  const { error } = await db
+    .from('reel_transcripts')
     .upsert({ reel_id: reelId, full_text: fullText, segments, language }, { onConflict: 'reel_id' });
   if (error) throw new TranscriptionError(`could not save the transcript: ${error.message}`);
 }
 
 /**
+ * Every failure ends here. It takes the token too: by the time a job fails the
+ * request is long gone, and without it this could not write the error the
+ * status page shows.
+ *
  * Every failure ends here. The message is written for the person reading the
  * status page, so it says what to do next rather than naming an internal step.
  */
-async function failJob(jobId: string, error: unknown): Promise<void> {
-  const admin = createAdminClient();
+async function failJob(jobId: string, accessToken: string, error: unknown): Promise<void> {
+  const db = createUserClient(accessToken);
   const message =
     error instanceof ExtractionError || error instanceof TranscriptionError || error instanceof AnalysisError
       ? error.message
@@ -225,8 +232,8 @@ async function failJob(jobId: string, error: unknown): Promise<void> {
 
   console.error(`[job ${jobId}] failed:`, error);
 
-  await admin
-    .from('jobs')
+  await db
+    .from('reel_jobs')
     .update({ status: 'failed', error_message: message, finished_at: new Date().toISOString() })
     .eq('id', jobId);
 }

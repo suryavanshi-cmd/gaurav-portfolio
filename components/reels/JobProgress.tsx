@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AlertCircle, Check, Loader2 } from 'lucide-react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { createClient } from '@/lib/reels/supabase/client';
+import { useSupabase } from '@/lib/reels/supabase/client';
 import { Button } from '@/components/reels/ui/button';
 import { cn } from '@/lib/reels/utils';
 import type { JobStatus } from '@/lib/reels/types/database';
@@ -33,12 +33,12 @@ export function JobProgress({
   initialStatus: JobStatus;
   initialError: string | null;
 }) {
+  const supabase = useSupabase();
   const router = useRouter();
   const [status, setStatus] = useState<JobStatus>(initialStatus);
   const [error, setError] = useState<string | null>(initialError);
 
   useEffect(() => {
-    const supabase = createClient();
     let channel: RealtimeChannel | undefined;
     let cancelled = false;
 
@@ -74,7 +74,7 @@ export function JobProgress({
       cancelled = true;
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [jobId]);
+  }, [jobId, supabase]);
 
   useEffect(() => {
     if (status === 'done') router.push(`/reels/r/${reelId}`);
