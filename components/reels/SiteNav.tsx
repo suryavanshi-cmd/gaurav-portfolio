@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { Clapperboard } from 'lucide-react';
-import { getUser } from '@/lib/reels/supabase/server';
-import { createAdminClient } from '@/lib/reels/supabase/admin';
+import { createClient, getUser } from '@/lib/reels/supabase/server';
 import { isSupabaseConfigured } from '@/lib/reels/env';
 import { Badge } from '@/components/reels/ui/badge';
 import { Button } from '@/components/reels/ui/button';
@@ -13,8 +12,10 @@ export async function SiteNav() {
   let credits: number | null = null;
   if (user) {
     try {
-      const { data } = await createAdminClient()
-        .from('profiles')
+      // RLS lets a user read their own profile row, so no privileged client.
+      const supabase = await createClient();
+      const { data } = await supabase
+        .from('reel_profiles')
         .select('credits_remaining')
         .eq('id', user.id)
         .maybeSingle();

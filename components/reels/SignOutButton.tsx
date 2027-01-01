@@ -1,10 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/reels/supabase/client';
+import { useSupabase } from '@/lib/reels/supabase/client';
 import { Button } from '@/components/reels/ui/button';
 
 export function SignOutButton() {
+  const supabase = useSupabase();
   const router = useRouter();
 
   return (
@@ -12,7 +13,7 @@ export function SignOutButton() {
       size="sm"
       variant="ghost"
       onClick={async () => {
-        await createClient().auth.signOut();
+        await supabase.auth.signOut();
         router.push('/');
         router.refresh();
       }}

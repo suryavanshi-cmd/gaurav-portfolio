@@ -1,6 +1,6 @@
 import { after, NextResponse } from 'next/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/reels/supabase/server';
-import { createAdminClient } from '@/lib/reels/supabase/admin';
 import { checkCanCreateJob } from '@/lib/reels/guards';
 import { runJob } from '@/lib/reels/pipeline';
 import { MAX_UPLOAD_BYTES, VIDEO_BUCKET, isSupabaseConfigured } from '@/lib/reels/env';
@@ -41,9 +41,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'sign in first' }, { status: 401 });
   }
 
-  const admin = createAdminClient();
+  // after() runs past the response, where this request's cookies no longer
+  // exist. The pipeline gets the token so its writes stay this user's.
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) {
+    return NextResponse.json({ error: 'sign in first' }, { status: 401 });
+  }
 
-  const guard = await checkCanCreateJob(admin, user.id);
+  const guard = await checkCanCreateJob(supabase, user.id);
   if (!guard.ok) {
     return NextResponse.json({ error: guard.message }, { status: guard.status });
   }
@@ -52,8 +59,8 @@ export async function POST(request: Request) {
 
   try {
     const created = contentType.includes('multipart/form-data')
-      ? await createFromUpload(admin, user.id, await request.formData())
-      : await createFromLink(admin, user.id, await request.json());
+      ? await createFromUpload(supabase, user.id, await request.formData())
+      : await createFromLink(supabase, user.id, await request.json());
 
     if ('error' in created) {
       return NextResponse.json({ error: created.error }, { status: created.status });
@@ -61,7 +68,7 @@ export async function POST(request: Request) {
 
     // Runs after the response is flushed, so the caller gets its job id
     // immediately and the status page can subscribe before the first step lands.
-    after(() => runJob(created.jobId));
+    after(() => runJob(created.jobId, session.access_token));
 
     return NextResponse.json({ reelId: created.reelId, jobId: created.jobId }, { status: 201 });
   } catch (error) {
@@ -74,7 +81,7 @@ type Created = { reelId: string; jobId: string };
 type Failed = { error: string; status: number };
 
 async function createFromLink(
-  admin: ReturnType<typeof createAdminClient>,
+  supabase: SupabaseClient,
   userId: string,
   body: unknown,
 ): Promise<Created | Failed> {
@@ -85,19 +92,19 @@ async function createFromLink(
     return { error: "that doesn't look like an Instagram reel link", status: 400 };
   }
 
-  const { data: reel, error } = await admin
-    .from('reels')
+  const { data: reel, error } = await supabase
+    .from('reel_videos')
     .insert({ user_id: userId, source: 'link', instagram_url: url })
     .select('id')
     .single();
 
   if (error || !reel) return { error: 'could not save this reel', status: 500 };
 
-  return withJob(admin, reel.id);
+  return withJob(supabase, reel.id);
 }
 
 async function createFromUpload(
-  admin: ReturnType<typeof createAdminClient>,
+  supabase: SupabaseClient,
   userId: string,
   form: FormData,
 ): Promise<Created | Failed> {
@@ -112,8 +119,8 @@ async function createFromUpload(
     return { error: 'upload an .mp4, .mov or .webm video', status: 415 };
   }
 
-  const { data: reel, error } = await admin
-    .from('reels')
+  const { data: reel, error } = await supabase
+    .from('reel_videos')
     .insert({ user_id: userId, source: 'upload' })
     .select('id')
     .single();
@@ -121,7 +128,7 @@ async function createFromUpload(
   if (error || !reel) return { error: 'could not save this reel', status: 500 };
 
   const path = `${userId}/${reel.id}.mp4`;
-  const { error: uploadError } = await admin.storage
+  const { error: uploadError } = await supabase.storage
     .from(VIDEO_BUCKET)
     .upload(path, new Uint8Array(await file.arrayBuffer()), {
       contentType: file.type || 'video/mp4',
@@ -130,20 +137,20 @@ async function createFromUpload(
 
   if (uploadError) {
     // Nothing downstream can run without the file, so don't leave a reel behind.
-    await admin.from('reels').delete().eq('id', reel.id);
+    await supabase.from('reel_videos').delete().eq('id', reel.id);
     return { error: `could not store that video: ${uploadError.message}`, status: 500 };
   }
 
-  await admin.from('reels').update({ video_storage_path: path }).eq('id', reel.id);
+  await supabase.from('reel_videos').update({ video_storage_path: path }).eq('id', reel.id);
 
-  return withJob(admin, reel.id);
+  return withJob(supabase, reel.id);
 }
 
 async function withJob(
-  admin: ReturnType<typeof createAdminClient>,
+  supabase: SupabaseClient,
   reelId: string,
 ): Promise<Created | Failed> {
-  const { data: job, error } = await admin.from('jobs').insert({ reel_id: reelId }).select('id').single();
+  const { data: job, error } = await supabase.from('reel_jobs').insert({ reel_id: reelId }).select('id').single();
   if (error || !job) return { error: 'could not queue this job', status: 500 };
   return { reelId, jobId: job.id };
 }

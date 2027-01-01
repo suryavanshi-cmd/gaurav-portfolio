@@ -53,7 +53,7 @@ async function RecentReels() {
   // trip more, but it keeps the hand-written database types free of PostgREST
   // relationship metadata.
   const { data: reels } = await supabase
-    .from('reels')
+    .from('reel_videos')
     .select('id, source, caption, author_handle, created_at')
     .order('created_at', { ascending: false })
     .limit(10);
@@ -61,7 +61,7 @@ async function RecentReels() {
   if (!reels?.length) return null;
 
   const { data: jobs } = await supabase
-    .from('jobs')
+    .from('reel_jobs')
     .select('reel_id, status')
     .in('reel_id', reels.map((reel) => reel.id));
 

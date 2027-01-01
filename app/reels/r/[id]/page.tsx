@@ -15,18 +15,18 @@ export default async function ReelPage({ params }: { params: Promise<{ id: strin
 
   const supabase = await createClient();
 
-  const { data: reel } = await supabase.from('reels').select('*').eq('id', id).maybeSingle();
+  const { data: reel } = await supabase.from('reel_videos').select('*').eq('id', id).maybeSingle();
   if (!reel) notFound();
 
   const { data: analysisRow } = await supabase
-    .from('analyses')
+    .from('reel_analyses')
     .select('*')
     .eq('reel_id', id)
     .maybeSingle();
 
   // Still processing (or failed) — the status page is the right place to be.
   if (!analysisRow) {
-    const { data: job } = await supabase.from('jobs').select('id').eq('reel_id', id).maybeSingle();
+    const { data: job } = await supabase.from('reel_jobs').select('id').eq('reel_id', id).maybeSingle();
     if (job) redirect(`/reels/jobs/${job.id}`);
     notFound();
   }

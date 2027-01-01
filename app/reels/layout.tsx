@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Toaster } from 'sonner';
 import { SiteNav } from '@/components/reels/SiteNav';
+import { SupabaseProvider } from '@/lib/reels/supabase/client';
+import { supabaseAnonKey, supabaseUrl } from '@/lib/reels/env';
 import './reels.css';
 
 /*
@@ -19,11 +21,18 @@ export const metadata: Metadata = {
 };
 
 export default function ReelsLayout({ children }: { children: React.ReactNode }) {
+  // Read server-side and handed to the browser as props — see SupabaseProvider
+  // for why this is not a NEXT_PUBLIC_ pair. Empty strings when unconfigured:
+  // the pages render their setup notice rather than throwing.
+  const config = { url: supabaseUrl ?? '', anonKey: supabaseAnonKey ?? '' };
+
   return (
-    <div className="reels-root">
-      <SiteNav />
-      <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-8 sm:px-6">{children}</main>
-      <Toaster position="top-center" richColors />
-    </div>
+    <SupabaseProvider config={config}>
+      <div className="reels-root">
+        <SiteNav />
+        <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-8 sm:px-6">{children}</main>
+        <Toaster position="top-center" richColors />
+      </div>
+    </SupabaseProvider>
   );
 }
