@@ -7,6 +7,7 @@ import {
   type TranscriptSegment,
 } from '@/lib/reels/providers/transcription';
 import { AnalysisError, analyseReel } from '@/lib/reels/providers/analysis';
+import { fetchVideo, type VideoBytes } from '@/lib/reels/providers/video';
 import type { JobRow, JobStatus, ReelRow } from '@/lib/reels/types/database';
 
 /* The signed-in user's own client. Named for what it is: there is no
@@ -62,18 +63,16 @@ export async function runJob(jobId: string, accessToken: string): Promise<void> 
     const provider = getTranscriptionProvider();
     if (!provider) {
       throw new TranscriptionError(
-        'no transcription provider is configured on this deployment — set TRANSCRIPTION_API_KEY, or WORKER_SHARED_SECRET for the local worker',
+        'no transcription provider is configured on this deployment — set GEMINI_API_KEY',
       );
     }
 
+    // Fetched once here and handed to both stages. Transcription and analysis
+    // both need the footage, and downloading it twice would double the wait.
     const signedUrl = await createSignedUrl(db, storagePath);
-    const result = await provider.transcribe(signedUrl);
+    const video = await fetchVideo(signedUrl);
 
-    if (result.kind === 'deferred') {
-      // The local worker has the job now. It calls back into
-      // /api/jobs/[id]/transcript, which picks the pipeline up again.
-      return;
-    }
+    const result = await provider.transcribe(signedUrl, video);
 
     await saveTranscript(db, reel.id, result.fullText, result.segments, result.language);
 
@@ -81,17 +80,25 @@ export async function runJob(jobId: string, accessToken: string): Promise<void> 
       await db.from('reel_videos').update({ duration_seconds: result.durationSeconds }).eq('id', reel.id);
     }
 
-    await runAnalysisStage(jobId, accessToken);
+    await runAnalysisStage(jobId, accessToken, video);
   } catch (error) {
     await failJob(jobId, accessToken, error);
   }
 }
 
 /**
- * Analysis, split out because two paths reach it: the inline pipeline above,
- * and the local worker posting a transcript back.
+ * Analysis. Separate from runJob so a job that already has a transcript can be
+ * re-analysed without transcribing again.
+ *
+ * `video` is passed in by runJob, which has it in memory already; called on its
+ * own, this re-fetches it, because an analysis without the footage can only
+ * describe what was said.
  */
-export async function runAnalysisStage(jobId: string, accessToken: string): Promise<void> {
+export async function runAnalysisStage(
+  jobId: string,
+  accessToken: string,
+  video?: VideoBytes,
+): Promise<void> {
   const db = createUserClient(accessToken);
 
   try {
@@ -107,7 +114,12 @@ export async function runAnalysisStage(jobId: string, accessToken: string): Prom
 
     if (!transcript) throw new AnalysisError('there is no transcript to analyse');
 
+    const footage =
+      video ??
+      (reel.video_storage_path ? await fetchVideo(await createSignedUrl(db, reel.video_storage_path)) : undefined);
+
     const { analysis, modelVersion, raw } = await analyseReel({
+      video: footage,
       transcript: transcript.full_text,
       segments: (transcript.segments as TranscriptSegment[] | null) ?? [],
       caption: reel.caption,
@@ -123,6 +135,8 @@ export async function runAnalysisStage(jobId: string, accessToken: string): Prom
         reel_id: reel.id,
         summary: analysis.summary,
         hook_analysis: analysis.hook_analysis,
+        visual_hook: analysis.visual_hook ?? null,
+        pacing: analysis.pacing ?? null,
         structure_breakdown: analysis.structure_breakdown,
         tone: analysis.tone,
         target_audience: analysis.target_audience,

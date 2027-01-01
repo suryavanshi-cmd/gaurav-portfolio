@@ -63,6 +63,8 @@ export type AnalysisRow = {
   reel_id: string;
   summary: string;
   hook_analysis: string | null;
+  visual_hook: string | null;
+  pacing: string | null;
   structure_breakdown: Json | null;
   tone: string | null;
   target_audience: string | null;

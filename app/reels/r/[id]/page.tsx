@@ -36,6 +36,8 @@ export default async function ReelPage({ params }: { params: Promise<{ id: strin
   const parsed = analysisSchema.safeParse({
     summary: analysisRow.summary,
     hook_analysis: analysisRow.hook_analysis ?? '',
+    visual_hook: analysisRow.visual_hook ?? undefined,
+    pacing: analysisRow.pacing ?? undefined,
     structure_breakdown: analysisRow.structure_breakdown ?? [],
     tone: analysisRow.tone ?? '',
     target_audience: analysisRow.target_audience ?? '',
@@ -48,6 +50,8 @@ export default async function ReelPage({ params }: { params: Promise<{ id: strin
     : {
         summary: analysisRow.summary,
         hook_analysis: analysisRow.hook_analysis ?? '',
+    visual_hook: analysisRow.visual_hook ?? undefined,
+    pacing: analysisRow.pacing ?? undefined,
         structure_breakdown: [] as StructureSegment[],
         tone: analysisRow.tone ?? '',
         target_audience: analysisRow.target_audience ?? '',
@@ -107,13 +111,35 @@ export default async function ReelPage({ params }: { params: Promise<{ id: strin
         </CardContent>
       </Card>
 
-      {analysis.hook_analysis && (
+      {(analysis.hook_analysis || analysis.visual_hook) && (
         <Card>
           <CardHeader>
             <CardTitle>The hook</CardTitle>
           </CardHeader>
+          <CardContent className="space-y-4">
+            {analysis.hook_analysis && (
+              <div>
+                <p className="text-muted-foreground mb-1 text-xs font-medium uppercase tracking-wide">What it says</p>
+                <p className="text-sm leading-relaxed">{analysis.hook_analysis}</p>
+              </div>
+            )}
+            {analysis.visual_hook && (
+              <div>
+                <p className="text-muted-foreground mb-1 text-xs font-medium uppercase tracking-wide">What you see</p>
+                <p className="text-sm leading-relaxed">{analysis.visual_hook}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {analysis.pacing && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Pacing</CardTitle>
+          </CardHeader>
           <CardContent>
-            <p className="text-sm leading-relaxed">{analysis.hook_analysis}</p>
+            <p className="text-sm leading-relaxed">{analysis.pacing}</p>
           </CardContent>
         </Card>
       )}
@@ -136,7 +162,15 @@ export default async function ReelPage({ params }: { params: Promise<{ id: strin
                       {formatTimecode(section.start_seconds)}–{formatTimecode(section.end_seconds)}
                     </p>
                   </div>
-                  <p className="text-sm leading-relaxed">{section.description}</p>
+                  <div className="space-y-1.5">
+                    <p className="text-sm leading-relaxed">{section.description}</p>
+                    {section.visual && (
+                      <p className="text-muted-foreground text-sm leading-relaxed">
+                        <span className="text-xs font-medium uppercase tracking-wide">On screen · </span>
+                        {section.visual}
+                      </p>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
