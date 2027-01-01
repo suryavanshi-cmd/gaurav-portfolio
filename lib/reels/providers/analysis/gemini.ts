@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { geminiApiKey, geminiModel } from '@/lib/reels/env';
+import { toGeminiPart } from '@/lib/reels/providers/video';
 import { describeGeminiFailure, withGeminiRetry } from '@/lib/reels/providers/gemini-retry';
 import { analysisSchema } from './schema';
 import {
@@ -12,6 +13,13 @@ import {
 } from './types';
 
 /**
+ * The single source of truth for the report's shape.
+ *
+ * There used to be a second JSON Schema for the Claude provider, and when that
+ * provider went it was left behind — so adding fields here was easy to forget
+ * and the model silently had nowhere to put them. One schema now; zod in
+ * schema.ts validates what comes back against it.
+ *
  * Gemini's responseSchema is a subset of OpenAPI 3.0 — it has no
  * `additionalProperties`, so this cannot be the same object handed to Claude.
  * `propertyOrdering` is Gemini-specific and worth setting: without it field
@@ -22,6 +30,8 @@ const RESPONSE_SCHEMA = {
   required: [
     'summary',
     'hook_analysis',
+    'visual_hook',
+    'pacing',
     'structure_breakdown',
     'tone',
     'target_audience',
@@ -31,6 +41,8 @@ const RESPONSE_SCHEMA = {
   propertyOrdering: [
     'summary',
     'hook_analysis',
+    'visual_hook',
+    'pacing',
     'structure_breakdown',
     'tone',
     'target_audience',
@@ -45,7 +57,17 @@ const RESPONSE_SCHEMA = {
     hook_analysis: {
       type: Type.STRING,
       description:
-        'What the first three seconds do to stop the scroll, why it works or fails, and what it promises the viewer.',
+        'What the first three seconds SAY to stop the scroll, why it works or fails, and what it promises the viewer.',
+    },
+    visual_hook: {
+      type: Type.STRING,
+      description:
+        'What the viewer SEES in the opening seconds — first frame, subject, motion, any text burned on screen — and whether it earns the next three seconds. Describe only what is actually visible.',
+    },
+    pacing: {
+      type: Type.STRING,
+      description:
+        'Cut rhythm and visual energy across the reel: how often the shot changes, whether it accelerates or drags, and where attention is most likely lost.',
     },
     structure_breakdown: {
       type: Type.ARRAY,
@@ -53,13 +75,14 @@ const RESPONSE_SCHEMA = {
         'The reel split into hook, body and CTA, in order, with timestamps taken from the transcript segments.',
       items: {
         type: Type.OBJECT,
-        required: ['section', 'start_seconds', 'end_seconds', 'description'],
-        propertyOrdering: ['section', 'start_seconds', 'end_seconds', 'description'],
+        required: ['section', 'start_seconds', 'end_seconds', 'description', 'visual'],
+        propertyOrdering: ['section', 'start_seconds', 'end_seconds', 'description', 'visual'],
         properties: {
           section: { type: Type.STRING, enum: ['hook', 'body', 'cta'] },
           start_seconds: { type: Type.NUMBER, description: 'Start of this section in seconds.' },
           end_seconds: { type: Type.NUMBER, description: 'End of this section in seconds.' },
-          description: { type: Type.STRING, description: 'What happens here and why it is placed here.' },
+          description: { type: Type.STRING, description: 'What is said here and why it is placed here.' },
+          visual: { type: Type.STRING, description: 'What is shown here — shot type, movement, on-screen text.' },
         },
       },
     },
@@ -116,11 +139,18 @@ export class GeminiAnalysisProvider implements AnalysisProvider {
 
     const ai = new GoogleGenAI({ apiKey: geminiApiKey });
 
+    // The video goes in the same turn as the prompt, so the model is looking at
+    // the footage while it reads the transcript rather than after it.
+    const videoPart = input.video ? await toGeminiPart(ai, input.video) : null;
+    const parts = videoPart
+      ? [videoPart, { text: buildPrompt(input) }]
+      : [{ text: buildPrompt(input) }];
+
     const response = await withGeminiRetry(
       () =>
         ai.models.generateContent({
           model: geminiModel,
-          contents: buildPrompt(input),
+          contents: [{ role: 'user', parts }],
           config: {
             systemInstruction: SYSTEM_PROMPT,
             responseMimeType: 'application/json',

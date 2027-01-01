@@ -5,6 +5,7 @@ import {
   type TranscriptSegment,
 } from './types';
 import { transcriptionApiKey } from '@/lib/reels/env';
+import type { VideoBytes } from '@/lib/reels/providers/video';
 
 const API = 'https://api.assemblyai.com/v2';
 
@@ -30,7 +31,8 @@ export class AssemblyAIProvider implements TranscriptionProvider {
     return Boolean(transcriptionApiKey);
   }
 
-  async transcribe(videoUrl: string): Promise<TranscriptionResult> {
+  // Takes the URL, not the bytes: AssemblyAI fetches the file itself.
+  async transcribe(videoUrl: string, _video: VideoBytes): Promise<TranscriptionResult> {
     const key = transcriptionApiKey;
     if (!key) throw new TranscriptionError('TRANSCRIPTION_API_KEY is not set.');
 
@@ -49,7 +51,6 @@ export class AssemblyAIProvider implements TranscriptionProvider {
     }
 
     return {
-      kind: 'complete',
       fullText: text,
       segments: toSegments(finished),
       language: finished.language_code ?? null,

@@ -1,5 +1,6 @@
-import { GoogleGenAI, Type, createPartFromUri, type Part } from '@google/genai';
+import { GoogleGenAI, Type } from '@google/genai';
 import { geminiApiKey, geminiTranscriptionModel } from '@/lib/reels/env';
+import { toGeminiPart, type VideoBytes } from '@/lib/reels/providers/video';
 import { describeGeminiFailure, withGeminiRetry } from '@/lib/reels/providers/gemini-retry';
 import {
   TranscriptionError,
@@ -26,19 +27,11 @@ export class GeminiTranscriptionProvider implements TranscriptionProvider {
     return Boolean(geminiApiKey);
   }
 
-  async transcribe(videoUrl: string): Promise<TranscriptionResult> {
+  async transcribe(_videoUrl: string, video: VideoBytes): Promise<TranscriptionResult> {
     if (!geminiApiKey) throw new TranscriptionError('GEMINI_API_KEY is not set.');
 
     const ai = new GoogleGenAI({ apiKey: geminiApiKey });
-
-    const response = await fetch(videoUrl);
-    if (!response.ok) {
-      throw new TranscriptionError(`could not read the stored video (${response.status})`);
-    }
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    const mimeType = response.headers.get('content-type')?.split(';')[0] || 'video/mp4';
-
-    const part = await this.toPart(ai, bytes, mimeType);
+    const part = await toGeminiPart(ai, video);
 
     const result = await withGeminiRetry(
       () =>
@@ -77,7 +70,6 @@ export class GeminiTranscriptionProvider implements TranscriptionProvider {
     }
 
     return {
-      kind: 'complete',
       fullText: segments.map((segment) => segment.text.trim()).join(' '),
       segments,
       language: parsed.language ?? null,
@@ -87,47 +79,8 @@ export class GeminiTranscriptionProvider implements TranscriptionProvider {
     };
   }
 
-  /**
-   * Small files ride inline; larger ones go through the Files API, which has no
-   * practical size ceiling for a reel but needs the upload to finish processing
-   * before it can be referenced.
-   */
-  private async toPart(ai: GoogleGenAI, bytes: Uint8Array, mimeType: string): Promise<Part> {
-    if (bytes.byteLength <= INLINE_LIMIT_BYTES) {
-      return { inlineData: { mimeType, data: Buffer.from(bytes).toString('base64') } };
-    }
-
-    const uploaded = await ai.files.upload({
-      file: new Blob([bytes as BlobPart], { type: mimeType }),
-      config: { mimeType },
-    });
-
-    if (!uploaded.name) throw new TranscriptionError('the Gemini upload returned no file handle');
-
-    const ready = await this.waitForActive(ai, uploaded.name);
-    if (!ready.uri) throw new TranscriptionError('the uploaded video never became readable');
-
-    return createPartFromUri(ready.uri, ready.mimeType ?? mimeType);
-  }
-
-  private async waitForActive(ai: GoogleGenAI, name: string) {
-    const deadline = Date.now() + 5 * 60 * 1000;
-
-    while (Date.now() < deadline) {
-      const file = await ai.files.get({ name });
-      if (file.state === 'ACTIVE') return file;
-      if (file.state === 'FAILED') {
-        throw new TranscriptionError(`Gemini could not process the video: ${file.error?.message ?? 'unknown'}`);
-      }
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-    }
-
-    throw new TranscriptionError('the video was still processing after 5 minutes');
-  }
 }
 
-/** Inline data counts against the request body, so keep well under the cap. */
-const INLINE_LIMIT_BYTES = 15 * 1024 * 1024;
 
 const PROMPT = `Transcribe the speech in this video verbatim.
 

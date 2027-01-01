@@ -26,7 +26,10 @@ export function analysisToMarkdown(analysis: ReelAnalysis, meta: ReportMeta): st
   if (facts.length) lines.push(...facts, '');
 
   lines.push('## Summary', '', analysis.summary, '');
-  lines.push('## Hook', '', analysis.hook_analysis, '');
+  lines.push('## Hook', '');
+  if (analysis.hook_analysis) lines.push('**What it says** — ' + analysis.hook_analysis, '');
+  if (analysis.visual_hook) lines.push('**What you see** — ' + analysis.visual_hook, '');
+  if (analysis.pacing) lines.push('## Pacing', '', analysis.pacing, '');
 
   if (analysis.structure_breakdown.length) {
     lines.push('## Structure', '');
@@ -37,6 +40,7 @@ export function analysisToMarkdown(analysis: ReelAnalysis, meta: ReportMeta): st
         section.description,
         '',
       );
+      if (section.visual) lines.push('On screen — ' + section.visual, '');
     }
   }
 

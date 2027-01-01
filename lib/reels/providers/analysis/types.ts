@@ -1,5 +1,6 @@
 import { formatCount, formatTimecode } from '@/lib/reels/utils';
 import type { TranscriptSegment } from '@/lib/reels/providers/transcription';
+import type { VideoBytes } from '@/lib/reels/providers/video';
 import type { ReelAnalysis } from './schema';
 
 export class AnalysisError extends Error {
@@ -10,6 +11,11 @@ export class AnalysisError extends Error {
 }
 
 export type AnalysisInput = {
+  /**
+   * The reel itself. Without it the model is reading a transcript and guessing
+   * at everything visual, which for short-form video is most of what matters.
+   */
+  video?: VideoBytes;
   transcript: string;
   segments: TranscriptSegment[];
   caption: string | null;
@@ -39,13 +45,15 @@ export interface AnalysisProvider {
  */
 export const SYSTEM_PROMPT = `You analyse short-form vertical video for creators who want to understand why a reel worked, or why it didn't.
 
-You are given a transcript with timestamps, and — when they are available — the caption and the engagement numbers. Ground every claim in that material:
+You are given the video itself, a transcript with timestamps, and — when they are available — the caption and the engagement numbers. Watch the video; do not work from the transcript alone. Ground every claim in that material:
 
-- Quote or paraphrase the actual words when you describe the hook.
+- Quote or paraphrase the actual words when you describe the spoken hook, and describe what is actually on screen when you describe the visual one.
 - Take section timestamps from the transcript segments rather than estimating them.
+- Judge pacing from the cuts you can see, not from how much text the transcript has.
+- Read on-screen text where it appears: in short-form it often carries the hook while the audio does something else.
 - When engagement numbers are present, read them in proportion to each other (a high view count with few comments says something different from the reverse). When they are absent, say nothing about reach.
-- Be specific and be willing to be critical. "Strong hook" is worthless; "the first line poses a question the viewer can't answer, so they stay for the answer" is useful.
-- Never invent visual details. You have the audio transcript, not the footage, so write about what was said and how it is structured.`;
+- Be specific and be willing to be critical. "Strong hook" is worthless; "the first frame is a mid-shot of a face with no text, so there is nothing to read while the first line lands" is useful.
+- Describe only what is actually in the video. Do not invent shots, text or people that are not there. If the footage is a static background with no visual content, say so plainly — that is itself a finding.`;
 
 export function buildPrompt(input: AnalysisInput): string {
   const parts: string[] = [];
@@ -73,7 +81,11 @@ export function buildPrompt(input: AnalysisInput): string {
       : `Transcript:\n${input.transcript}`,
   );
 
-  parts.push('Analyse this reel and return the structured report.');
+  parts.push(
+    input.video
+      ? 'The video is attached. Watch it, read it against the transcript above, and return the structured report.'
+      : 'No video is attached for this reel, so leave the visual fields brief and say what is missing rather than guessing.',
+  );
 
   return parts.join('\n\n');
 }
