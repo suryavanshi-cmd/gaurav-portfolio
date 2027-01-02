@@ -36,6 +36,7 @@ const nextConfig = {
         destination: 'https://www.gauravspace.com/:path*',
         permanent: true,
       },
+      { source: '/learning/learning', destination: '/learning', permanent: false },
     ];
   },
 };

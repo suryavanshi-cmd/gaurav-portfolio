@@ -15,6 +15,7 @@ live demos that run entirely in the browser.
 | `/lab/[slug]` | One tool or game, how it works, and the post it goes with |
 | `/writing` | All posts, by topic, with search |
 | `/blog/[slug]` | One post: "In short" points first, then the detail |
+| `/learning` | Test automation as flow charts and mind maps, each in 2D and 3D. `/learning/day/[n]` is one day of practice. Not indexed, not in the nav. Refresh the days with `node scripts/build-learning.mjs <folder>` |
 | `/about` | Bio, live Pune time and weather, timeline, skills, certificates |
 
 ### Tools and games (`components/lab/`)
