@@ -5,7 +5,7 @@ import { posts } from '../components/posts.js';
 import { projects } from '../components/projects.js';
 
 const PAGES = [
-  '/', '/projects', '/lab', '/port', '/ask', '/writing', '/about', '/story',
+  '/', '/projects', '/lab', '/port', '/ask', '/writing', '/about', '/story', '/learning', '/learning/day/31',
   ...LAB.map((t) => `/lab/${t.slug}`),
   ...projects.map((p) => `/projects/${p.slug}`),
   ...posts.map((p) => `/blog/${p.slug}`),
@@ -84,4 +84,19 @@ test('icons and social card exist', async ({ request }) => {
   for (const path of ['/favicon.ico', '/apple-icon.png', '/icon-192.png', '/icon-512.png', '/opengraph-image']) {
     expect((await request.get(path)).status(), path).toBe(200);
   }
+});
+
+test('a learning chart switches to 3D, turns and plays', async ({ page }) => {
+  await page.goto('/learning/learning');
+  await expect(page).toHaveURL(/\/learning$/);
+  const card = page.locator('#date-range');
+  await expect(card.locator('.ld-side')).toHaveCount(0);
+  await card.getByRole('button', { name: '3D' }).click();
+  await expect(card.locator('.ld-side').first()).toBeAttached();
+  const shape = () => card.locator('.ld-front').first().getAttribute('d');
+  const before = await shape();
+  await card.getByRole('button', { name: 'Turn right' }).click();
+  expect(await shape()).not.toBe(before);
+  await card.getByRole('button', { name: 'Play steps' }).click();
+  await expect(card.locator('.ld-wide .ld-node.is-active')).toHaveCount(1);
 });
