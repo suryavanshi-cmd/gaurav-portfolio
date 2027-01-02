@@ -55,10 +55,14 @@ export default function YantraPage() {
           <a href="https://github.com/gauravsuryvanshi06/ROS">ROS and PID control reference ↗</a>
           <a href="https://portal.e-yantra.org/">Competition portal ↗</a>
         </nav>
-        <article className="ros" aria-label="ROS flight gallery">
+        <article id="ros" className="ros" aria-label="ROS flight gallery">
           <small>ROS / WhyCon / PID control</small>
           <h3>Tracking a quadcopter in Gazebo</h3>
           <p>WhyCon locates the circular marker in the camera image. A ROS node compares the measured position with the target. The PID controller uses the error, its accumulated value and its rate of change to adjust the flight commands.</p>
+          <nav aria-label="ROS Python source">
+            <a href="https://github.com/gauravsuryvanshi06/ROS/blob/master/Localization.py">Marker localisation ↗</a>
+            <a href="https://github.com/gauravsuryvanshi06/ROS/blob/master/PID.py">PID flight controller ↗</a>
+          </nav>
           <figure>
             <video controls loop muted playsInline preload="none" poster="/ros/hover.png" width="768" height="432" aria-label="Illustrative flight from A to B and back with a marker tracking view" src="/ros/ROS-Flight.mp4" />
             <figcaption>Illustration · 9 seconds. The drone lifts off at A, hovers at B and returns. The coordinates are illustrative. The original Gazebo screenshots appear below.</figcaption>
